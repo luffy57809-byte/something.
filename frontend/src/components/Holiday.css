@@ -1,0 +1,133 @@
+/* Holiday theme: applies only while <html> has data-holiday="christmas" */
+
+html[data-holiday="christmas"] {
+  --felt: #0c2216;
+  --table: #143122;
+  --table-raised: #1b4230;
+  --walnut: #a8302c;
+  --brass: #e2b24a;
+  --maple: #f7eedd;
+  --text: #f1ead9;
+  --muted: #b3c2b0;
+  --line: rgba(247, 238, 221, 0.16);
+}
+
+/* Keep the page content above the falling snow */
+html[data-holiday="christmas"] #root {
+  position: relative;
+  z-index: 0;
+}
+
+/* Candy-cane strip across the top */
+html[data-holiday="christmas"] body::before {
+  height: 14px;
+  background: repeating-linear-gradient(135deg, #c8372d 0 10px, #f7eedd 10px 20px);
+}
+
+/* A string of twinkling lights under the navbar */
+html[data-holiday="christmas"] .navbar {
+  position: relative;
+  border-bottom: 2px solid #a8302c;
+}
+
+html[data-holiday="christmas"] .navbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -14px;
+  height: 12px;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 96px 12px;
+  background-image:
+    radial-gradient(circle at 12px 6px, #ff5a4d 0 3px, transparent 4px),
+    radial-gradient(circle at 36px 6px, #ffd166 0 3px, transparent 4px),
+    radial-gradient(circle at 60px 6px, #5ad18b 0 3px, transparent 4px),
+    radial-gradient(circle at 84px 6px, #6ec1ff 0 3px, transparent 4px);
+  animation: holiday-twinkle 2.4s ease-in-out infinite alternate;
+}
+
+html[data-holiday="christmas"] .navbar-brand a::before {
+  content: '🎄 ';
+}
+
+/* Red primary buttons, gold highlights, green everything else */
+html[data-holiday="christmas"] .btn-primary {
+  background: #c8372d;
+  color: #fff7ee;
+}
+
+/* Falling snow, drawn behind the cards */
+.holiday-snow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.holiday-snow::before,
+.holiday-snow::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.holiday-snow::before {
+  top: -200px;
+  opacity: 0.85;
+  background-size: 200px 200px;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+    radial-gradient(2px 2px at 40px 70px, #fff, transparent),
+    radial-gradient(3px 3px at 90px 40px, #fff, transparent),
+    radial-gradient(2px 2px at 130px 80px, #fff, transparent),
+    radial-gradient(3px 3px at 160px 120px, #fff, transparent),
+    radial-gradient(2px 2px at 180px 170px, #fff, transparent);
+  animation: holiday-snow-200 14s linear infinite;
+}
+
+.holiday-snow::after {
+  top: -300px;
+  opacity: 0.55;
+  background-size: 300px 300px;
+  background-image:
+    radial-gradient(3px 3px at 50px 60px, #fff, transparent),
+    radial-gradient(2px 2px at 120px 140px, #fff, transparent),
+    radial-gradient(3px 3px at 200px 40px, #fff, transparent),
+    radial-gradient(2px 2px at 260px 220px, #fff, transparent),
+    radial-gradient(3px 3px at 90px 260px, #fff, transparent);
+  animation: holiday-snow-300 24s linear infinite;
+}
+
+@keyframes holiday-snow-200 { from { transform: translateY(0); } to { transform: translateY(200px); } }
+@keyframes holiday-snow-300 { from { transform: translateY(0); } to { transform: translateY(300px); } }
+@keyframes holiday-twinkle { from { opacity: 0.55; } to { opacity: 1; } }
+
+.holiday-toggle {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 20;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--table);
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.holiday-toggle:hover { color: var(--maple); }
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-snow::before,
+  .holiday-snow::after,
+  html[data-holiday="christmas"] .navbar::after {
+    animation: none;
+  }
+}

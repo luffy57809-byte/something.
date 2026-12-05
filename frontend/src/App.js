@@ -11,6 +11,7 @@ import VerifyEmail from './pages/VerifyEmail';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import { resendVerification } from './api';
+import Holiday from './components/Holiday';
 import { Analytics } from '@vercel/analytics/react';
 import Settings from './pages/Settings';
 import { BoardSettingsProvider } from './context/BoardSettingsContext';
@@ -52,6 +53,7 @@ function App() {
       <BrowserRouter>
         <Navbar />
         <VerifyBanner />
+        <Holiday />
         <Analytics />
         <div className="app-container">
           <Routes>
