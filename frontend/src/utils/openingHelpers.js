@@ -158,3 +158,36 @@ export function accuracyPercent(stats) {
 export function resultsLabel(row) {
   return `White ${row.white}%, draws ${row.draws}%, Black ${row.black}%`;
 }
+// ---------- spaced repetition ----------
+
+export const REVIEW_BATCH = 10;   // positions per review session
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// "in 3 hours", "in 2 days" ... for a due time given in seconds since 1970
+export function dueInText(nextDueAt, now = Math.floor(Date.now() / 1000)) {
+  if (!nextDueAt) return '';
+  const s = nextDueAt - now;
+  if (s <= 0) return 'now';
+  if (s < 3600) return `in ${plural(Math.max(1, Math.floor(s / 60)), 'minute')}`;
+  if (s < 86400) return `in ${plural(Math.floor(s / 3600), 'hour')}`;
+  return `in ${plural(Math.max(1, Math.round(s / 86400)), 'day')}`;
+}
+
+// The line on top of the opening list, from the counts the server sends
+export function reviewCountText(info, now) {
+  if (!info) return '';
+  if (info.total === 0) {
+    return 'Play an opening below. The positions you practise are saved here and come back for review.';
+  }
+  const learned = `${info.learned} of ${info.total} saved positions learned.`;
+  if (info.due > 0) return `${plural(info.due, 'position')} due for review. ${learned}`;
+  const when = dueInText(info.next_due_at, now);
+  return `Nothing due right now${when ? `. The next one is due ${when}` : ''}. ${learned}`;
+}
+
+export function reviewSummaryText(stats) {
+  if (!stats.done) return 'You did not solve any positions this time.';
+  const pct = Math.round((100 * stats.firstTry) / stats.done);
+  return `You solved ${plural(stats.done, 'position')}, ${pct}% on the first try.`;
+}

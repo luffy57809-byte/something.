@@ -67,3 +67,6 @@
   .ot-bar { width: 44px; }
   .ot-result { width: 64px; }
 }
+.ot-review p { color: var(--muted); margin: 0.4rem 0 1rem; line-height: 1.5; }
+.ot-line { color: var(--muted); font-family: monospace; font-size: 0.9rem; margin-top: 0.25rem; }
+.ot-review .btn:disabled { opacity: 0.5; cursor: not-allowed; }

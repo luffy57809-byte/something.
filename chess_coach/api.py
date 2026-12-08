@@ -28,6 +28,10 @@ from chess_coach.analysis.engine import find_stockfish
 from chess_coach.openings import (
     DEFAULT_BAND, ExplorerError, RateWindow, fetch_explorer, valid_fen,
 )
+from chess_coach.spaced import (
+    ReviewError, get_due as get_due_reviews, init_reviews_table,
+    record_review as record_opening_review,
+)
 from chess_coach.puzzles import (
     init_puzzles_table, get_training_puzzles,
     record_attempt, get_puzzle_stats
@@ -52,6 +56,7 @@ def startup():
     init_db()
     init_users_table()
     init_puzzles_table()
+    init_reviews_table()
 
 
 class RegisterRequest(BaseModel):
@@ -433,6 +438,32 @@ def openings_explore(fen: str, band: str = DEFAULT_BAND,
     try:
         return fetch_explorer(fen, band, _os.environ.get("LICHESS_TOKEN"))
     except ExplorerError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
+
+
+class ReviewRequest(BaseModel):
+    fen: str
+    correct: bool
+    line: str = ""
+
+
+_review_limit = RateWindow(limit=120, window=60.0)
+
+
+@app.get("/openings/review/due")
+def openings_review_due(limit: int = 10, current_user: dict = Depends(get_current_user)):
+    """Positions due for review, plus counts. limit=0 returns only the counts."""
+    return get_due_reviews(current_user["id"], limit)
+
+
+@app.post("/openings/review")
+def openings_review_record(req: ReviewRequest, current_user: dict = Depends(get_current_user)):
+    """Save the result of the player's first try at a position."""
+    if not _review_limit.allow(str(current_user["id"])):
+        raise HTTPException(status_code=429, detail="Slow down a little and try again in a minute.")
+    try:
+        return record_opening_review(current_user["id"], req.fen, req.correct, req.line)
+    except ReviewError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
 

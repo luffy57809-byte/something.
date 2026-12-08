@@ -1,24 +1,31 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
-import { getOpeningExplorer } from '../api';
+import { getOpeningExplorer, getOpeningReviews, recordOpeningReview } from '../api';
 import {
-  RATING_BANDS, MAX_PLY, MIN_GAMES, buildCourses, lineText, isOutOfBook, judgeMove,
+  RATING_BANDS, MAX_PLY, MIN_GAMES, REVIEW_BATCH, buildCourses, lineText, isOutOfBook, judgeMove,
   pickReply, feedbackFor, formatGames, hintSquares, accuracyPercent, topMove, resultsLabel,
+  reviewCountText, reviewSummaryText,
 } from '../utils/openingHelpers';
 import './OpeningTrainer.css';
 
 const REPLY_DELAY_MS = 650;
 const NEW_STATS = { moves: 0, firstTry: 0, mistakes: 0 };
+const NEW_REVIEW = { done: 0, firstTry: 0 };
+
+const errorText = (err) => (err.response && err.response.data && err.response.data.detail)
+  || 'Could not load opening data. Check your connection and try again.';
 
 export default function OpeningTrainer() {
   const courses = useMemo(() => buildCourses(Chess), []);
+  const [view, setView] = useState('picker');       // picker | train | review
   const [colorFilter, setColorFilter] = useState('all');
   const [band, setBand] = useState('club');
-  const [course, setCourse] = useState(null);       // null shows the opening picker
+  const [course, setCourse] = useState(null);
+  const [boardColor, setBoardColor] = useState('white');
   const [fen, setFen] = useState('start');
   const [lastMove, setLastMove] = useState(null);
-  const [status, setStatus] = useState('idle');     // loading | your-turn | replying | stalled | done
+  const [status, setStatus] = useState('idle');     // loading | your-turn | replying | solved | stalled | done
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [table, setTable] = useState(null);
@@ -26,19 +33,43 @@ export default function OpeningTrainer() {
   const [doneText, setDoneText] = useState('');
   const [openingName, setOpeningName] = useState('');
   const [stats, setStats] = useState(NEW_STATS);
+  const [saved, setSaved] = useState(0);            // positions sent to the review schedule this session
+  const [reviewInfo, setReviewInfo] = useState(null);
+  const [reviewStats, setReviewStats] = useState(NEW_REVIEW);
+  const [cardIndex, setCardIndex] = useState(0);
+  const [cardCount, setCardCount] = useState(0);
+  const [cardLine, setCardLine] = useState('');
 
   const gameRef = useRef(null);
   const dataRef = useRef(null);
-  const runRef = useRef(0);       // changes whenever a session starts or ends, so old requests are ignored
+  const runRef = useRef(0);        // changes whenever a session starts or ends, so old requests are ignored
   const timerRef = useRef(null);
-  const triesRef = useRef(0);     // wrong tries (and hints) on the current position
+  const triesRef = useRef(0);      // wrong tries (and hints) on the current position
+  const recordedRef = useRef(false); // the first try at this position has been sent to the server
   const colorRef = useRef('white');
   const bandRef = useRef('club');
+  const retryRef = useRef(null);
+  const cardsRef = useRef([]);
 
   useEffect(() => () => {
     runRef.current += 1;
     clearTimeout(timerRef.current);
   }, []);
+
+  const loadReviewInfo = useCallback(async () => {
+    try {
+      const res = await getOpeningReviews(0);
+      setReviewInfo(res.data);
+    } catch (e) {
+      setReviewInfo(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (view === 'picker') loadReviewInfo();
+  }, [view, loadReviewInfo]);
+
+  // ---------- training: play a line against real players' replies ----------
 
   const finish = useCallback((run, text) => {
     if (run !== runRef.current) return;
@@ -65,8 +96,8 @@ export default function OpeningTrainer() {
       data = res.data;
     } catch (err) {
       if (run !== runRef.current) return;
-      setError((err.response && err.response.data && err.response.data.detail)
-        || 'Could not load opening data. Check your connection and try again.');
+      retryRef.current = () => advance(run);
+      setError(errorText(err));
       setStatus('stalled');
       return;
     }
@@ -84,6 +115,7 @@ export default function OpeningTrainer() {
     const myTurn = game.turn() === colorRef.current.charAt(0);
     if (myTurn) {
       triesRef.current = 0;
+      recordedRef.current = false;
       setStatus('your-turn');
       return;
     }
@@ -117,7 +149,11 @@ export default function OpeningTrainer() {
     bandRef.current = band;
     dataRef.current = null;
     triesRef.current = 0;
+    recordedRef.current = false;
+    retryRef.current = () => advance(run);
+    setView('train');
     setCourse(c);
+    setBoardColor(c.color);
     setFen(c.fen);
     setLastMove(null);
     setFeedback(null);
@@ -127,12 +163,124 @@ export default function OpeningTrainer() {
     setDoneText('');
     setOpeningName('');
     setStats(NEW_STATS);
+    setSaved(0);
     advance(run);
   };
+
+  // ---------- review: positions that are due, one at a time ----------
+
+  const finishReview = useCallback((run, text) => {
+    if (run !== runRef.current) return;
+    setStatus('done');
+    setHint(null);
+    setDoneText(text);
+    loadReviewInfo();
+  }, [loadReviewInfo]);
+
+  const loadCard = useCallback(async (run, index) => {
+    const card = cardsRef.current[index];
+    if (!card || run !== runRef.current) return;
+
+    const skip = () => {
+      if (index + 1 >= cardsRef.current.length) finishReview(run, 'Review finished.');
+      else loadCard(run, index + 1);
+    };
+
+    try {
+      gameRef.current = new Chess(card.fen);
+    } catch (e) {
+      skip();
+      return;
+    }
+    colorRef.current = card.color;
+    dataRef.current = null;
+    triesRef.current = 0;
+    recordedRef.current = false;
+    setBoardColor(card.color);
+    setCardIndex(index);
+    setCardLine(card.line || '');
+    setFen(card.fen);
+    setLastMove(null);
+    setFeedback(null);
+    setTable(null);
+    setHint(null);
+    setError('');
+    setStatus('loading');
+
+    let data;
+    try {
+      const res = await getOpeningExplorer(card.fen, bandRef.current);
+      data = res.data;
+    } catch (err) {
+      if (run !== runRef.current) return;
+      retryRef.current = () => loadCard(run, index);
+      setError(errorText(err));
+      setStatus('stalled');
+      return;
+    }
+    if (run !== runRef.current) return;
+
+    dataRef.current = data;
+    if (isOutOfBook(data)) {   // nothing to judge a move against, so leave this one for later
+      skip();
+      return;
+    }
+    setStatus('your-turn');
+  }, [finishReview]);
+
+  const startReview = async () => {
+    runRef.current += 1;
+    clearTimeout(timerRef.current);
+    const run = runRef.current;
+    bandRef.current = band;
+    retryRef.current = startReview;
+    setView('review');
+    setStatus('loading');
+    setError('');
+    setFeedback(null);
+    setTable(null);
+    setHint(null);
+    setDoneText('');
+    setLastMove(null);
+    setStats(NEW_STATS);
+    setReviewStats(NEW_REVIEW);
+    setCardIndex(0);
+    setCardCount(0);
+    setCardLine('');
+
+    let cards;
+    try {
+      const res = await getOpeningReviews(REVIEW_BATCH);
+      cards = res.data.cards || [];
+    } catch (err) {
+      if (run !== runRef.current) return;
+      setError(errorText(err));
+      setStatus('stalled');
+      return;
+    }
+    if (run !== runRef.current) return;
+
+    cardsRef.current = cards;
+    setCardCount(cards.length);
+    if (!cards.length) {
+      finishReview(run, 'Nothing is due right now.');
+      return;
+    }
+    loadCard(run, 0);
+  };
+
+  const nextCard = () => {
+    const run = runRef.current;
+    if (cardIndex + 1 >= cardsRef.current.length) finishReview(run, 'Review finished.');
+    else loadCard(run, cardIndex + 1);
+  };
+
+  // ---------- shared ----------
 
   const backToList = () => {
     runRef.current += 1;
     clearTimeout(timerRef.current);
+    setView('picker');
     setCourse(null);
     setStatus('idle');
   };
@@ -143,6 +291,17 @@ export default function OpeningTrainer() {
       total: data.total,
       rows: data.moves.slice(0, 8),
     });
+  };
+
+  // Tell the server how the FIRST try at this position went (once per position)
+  const recordOnce = (correct) => {
+    if (recordedRef.current) return;
+    recordedRef.current = true;
+    const game = gameRef.current;
+    const line = view === 'review' ? cardLine : lineText([...course.moves, ...game.history()]);
+    recordOpeningReview(game.fen(), correct, line)
+      .then(() => setSaved((n) => n + 1))
+      .catch(() => {});   // a failed save should never get in the way of practising
   };
 
   const handleDrop = (from, to) => {
@@ -167,13 +326,21 @@ export default function OpeningTrainer() {
     if (!verdict.accepted) {
       triesRef.current += 1;
       setStats((s) => ({ ...s, mistakes: s.mistakes + 1 }));
+      recordOnce(false);
       return false;
     }
 
+    const firstTry = triesRef.current === 0;
+    recordOnce(firstTry);
     const mv = game.move({ from, to, promotion: 'q' });
     setFen(game.fen());
     setLastMove({ from: mv.from, to: mv.to });
-    const firstTry = triesRef.current === 0;
+
+    if (view === 'review') {
+      setReviewStats((s) => ({ done: s.done + 1, firstTry: s.firstTry + (firstTry ? 1 : 0) }));
+      setStatus('solved');
+      return true;
+    }
     setStats((s) => ({ ...s, moves: s.moves + 1, firstTry: s.firstTry + (firstTry ? 1 : 0) }));
     advance(runRef.current);
     return true;
@@ -189,7 +356,8 @@ export default function OpeningTrainer() {
   const shownCourses = courses.filter((c) => colorFilter === 'all' || c.color === colorFilter);
 
   // ---------- Picker ----------
-  if (!course) {
+  if (view === 'picker') {
+    const due = reviewInfo ? reviewInfo.due : 0;
     return (
       <div className="ot">
         <div className="trainer-header">
@@ -198,6 +366,14 @@ export default function OpeningTrainer() {
             Play the opening moves yourself. The computer answers the way real Lichess players do.
             Moves almost nobody plays are sent back with an explanation.
           </p>
+        </div>
+
+        <div className="card ot-review">
+          <h2>Review</h2>
+          <p>{reviewInfo ? reviewCountText(reviewInfo) : 'Checking your review schedule...'}</p>
+          <button type="button" className="btn btn-primary" disabled={due === 0} onClick={startReview}>
+            {due > 0 ? `Review ${Math.min(due, REVIEW_BATCH)} now` : 'Nothing to review'}
+          </button>
         </div>
 
         <div className="card">
@@ -245,14 +421,18 @@ export default function OpeningTrainer() {
     );
   }
 
-  // ---------- Training ----------
+  // ---------- Training and review ----------
+  const inReview = view === 'review';
+  const sideName = boardColor === 'white' ? 'White' : 'Black';
   const statusText = {
-    loading: 'Looking up the position...',
+    loading: inReview ? 'Loading...' : 'Looking up the position...',
     replying: 'Opponent is thinking...',
-    'your-turn': 'Your move.',
+    'your-turn': inReview ? 'Find the move.' : 'Your move.',
+    solved: 'Correct.',
     stalled: '',
     done: '',
   }[status];
+  const lastCard = cardIndex + 1 >= cardCount;
 
   return (
     <div className="ot">
@@ -260,15 +440,21 @@ export default function OpeningTrainer() {
         <button type="button" className="btn btn-ghost ot-back" onClick={backToList}>
           All openings
         </button>
-        <h1>{course.name}</h1>
+        <h1>{inReview ? 'Review' : course.name}</h1>
         <p>
-          You play {course.color === 'white' ? 'White' : 'Black'}
-          {openingName ? ` · ${openingName}` : ''}
+          {inReview && cardCount > 0 ? `Position ${Math.min(cardIndex + 1, cardCount)} of ${cardCount} · ` : ''}
+          You play {sideName}
+          {!inReview && openingName ? ` · ${openingName}` : ''}
         </p>
+        {inReview && cardLine && <p className="ot-line">Position: {cardLine}</p>}
       </div>
 
       <div className="puzzle-stats-bar">
-        <span>First try: <strong>{stats.firstTry}/{stats.moves}</strong></span>
+        <span>
+          First try: <strong>
+            {inReview ? `${reviewStats.firstTry}/${reviewStats.done}` : `${stats.firstTry}/${stats.moves}`}
+          </strong>
+        </span>
         <span>Sent back: <strong>{stats.mistakes}</strong></span>
       </div>
 
@@ -278,7 +464,7 @@ export default function OpeningTrainer() {
             fen={fen}
             onDrop={handleDrop}
             draggable={status === 'your-turn'}
-            orientation={course.color}
+            orientation={boardColor}
             arrows={hint}
             highlightMove={lastMove}
           />
@@ -290,7 +476,11 @@ export default function OpeningTrainer() {
           {error && (
             <div className="ot-note bad" role="alert">
               <p>{error}</p>
-              <button type="button" className="btn btn-primary" onClick={() => advance(runRef.current)}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => retryRef.current && retryRef.current()}
+              >
                 Try again
               </button>
             </div>
@@ -303,21 +493,46 @@ export default function OpeningTrainer() {
           {status === 'done' && (
             <div className="ot-note done">
               <p>{doneText}</p>
-              <p>
-                You played {stats.moves} book move{stats.moves === 1 ? '' : 's'}
-                {stats.moves ? `, ${accuracyPercent(stats)}% on the first try` : ''}.
-              </p>
+              {inReview ? (
+                <p>{reviewSummaryText(reviewStats)}</p>
+              ) : (
+                <p>
+                  You played {stats.moves} book move{stats.moves === 1 ? '' : 's'}
+                  {stats.moves ? `, ${accuracyPercent(stats)}% on the first try` : ''}.
+                  {saved > 0 ? ` ${saved} position${saved === 1 ? '' : 's'} added to your review schedule.` : ''}
+                </p>
+              )}
               <div className="ot-actions">
-                <button type="button" className="btn btn-primary" onClick={() => start(course)}>Play again</button>
-                <button type="button" className="btn btn-ghost" onClick={backToList}>Choose another</button>
+                {!inReview && (
+                  <button type="button" className="btn btn-primary" onClick={() => start(course)}>Play again</button>
+                )}
+                {inReview && reviewInfo && reviewInfo.due > 0 && (
+                  <button type="button" className="btn btn-primary" onClick={startReview}>Review more</button>
+                )}
+                <button type="button" className="btn btn-ghost" onClick={backToList}>
+                  {inReview ? 'Back to openings' : 'Choose another'}
+                </button>
               </div>
             </div>
           )}
 
-          {status === 'your-turn' && (
-            <button type="button" className="btn btn-ghost" onClick={showHint}>
-              Show hint
+          {status === 'solved' && (
+            <button type="button" className="btn btn-primary" onClick={nextCard}>
+              {lastCard ? 'Finish review' : 'Next position'}
             </button>
+          )}
+
+          {status === 'your-turn' && (
+            <div className="ot-actions">
+              <button type="button" className="btn btn-ghost" onClick={showHint}>
+                Show hint
+              </button>
+              {inReview && (
+                <button type="button" className="btn btn-ghost" onClick={nextCard}>
+                  Skip
+                </button>
+              )}
+            </div>
           )}
 
           {table && (

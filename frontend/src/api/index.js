@@ -75,3 +75,8 @@ export const getProgress = (username) =>
 
 export const getOpeningExplorer = (fen, band) =>
   API.get('/openings/explore', { params: { fen, band } });
+export const getOpeningReviews = (limit = 10) =>
+  API.get('/openings/review/due', { params: { limit } });
+
+export const recordOpeningReview = (fen, correct, line = '') =>
+  API.post('/openings/review', { fen, correct, line });

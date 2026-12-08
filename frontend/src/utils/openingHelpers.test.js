@@ -2,6 +2,7 @@ import { Chess } from 'chess.js';
 import {
   COURSES, MIN_GAMES, buildCourses, lineText, isOutOfBook, judgeMove, pickReply,
   scorePercent, formatGames, hintSquares, feedbackFor, accuracyPercent,
+  dueInText, reviewCountText, reviewSummaryText, REVIEW_BATCH,
 } from './openingHelpers';
 
 const row = (san, games, w, d, b, uci) => ({
@@ -130,5 +131,41 @@ describe('formatting and scores', () => {
   test('accuracy', () => {
     expect(accuracyPercent({ moves: 0, firstTry: 0 })).toBe(0);
     expect(accuracyPercent({ moves: 8, firstTry: 6 })).toBe(75);
+  });
+});
+describe('spaced repetition text', () => {
+  const NOW = 1000000;
+
+  test('due times in words', () => {
+    expect(dueInText(null, NOW)).toBe('');
+    expect(dueInText(NOW - 5, NOW)).toBe('now');
+    expect(dueInText(NOW + 30, NOW)).toBe('in 1 minute');
+    expect(dueInText(NOW + 600, NOW)).toBe('in 10 minutes');
+    expect(dueInText(NOW + 3600, NOW)).toBe('in 1 hour');
+    expect(dueInText(NOW + 3 * 3600 + 100, NOW)).toBe('in 3 hours');
+    expect(dueInText(NOW + 86399, NOW)).toBe('in 23 hours');
+    expect(dueInText(NOW + 86400, NOW)).toBe('in 1 day');
+    expect(dueInText(NOW + 5 * 86400, NOW)).toBe('in 5 days');
+  });
+
+  test('the review line for each situation', () => {
+    expect(reviewCountText(null, NOW)).toBe('');
+    expect(reviewCountText({ total: 0, due: 0, learned: 0, next_due_at: null }, NOW)).toContain('Play an opening');
+    expect(reviewCountText({ total: 14, due: 3, learned: 2, next_due_at: null }, NOW))
+      .toBe('3 positions due for review. 2 of 14 saved positions learned.');
+    expect(reviewCountText({ total: 5, due: 1, learned: 0, next_due_at: null }, NOW))
+      .toBe('1 position due for review. 0 of 5 saved positions learned.');
+    expect(reviewCountText({ total: 14, due: 0, learned: 2, next_due_at: NOW + 3 * 3600 + 5 }, NOW))
+      .toBe('Nothing due right now. The next one is due in 3 hours. 2 of 14 saved positions learned.');
+  });
+
+  test('the review summary', () => {
+    expect(reviewSummaryText({ done: 0, firstTry: 0 })).toBe('You did not solve any positions this time.');
+    expect(reviewSummaryText({ done: 8, firstTry: 6 })).toBe('You solved 8 positions, 75% on the first try.');
+    expect(reviewSummaryText({ done: 1, firstTry: 1 })).toBe('You solved 1 position, 100% on the first try.');
+  });
+
+  test('a session is a sensible size', () => {
+    expect(REVIEW_BATCH).toBeGreaterThan(4);
   });
 });
