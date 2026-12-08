@@ -23,6 +23,7 @@ from chess_coach.auth import (
 from chess_coach.email_service import send_email, email_enabled
 from chess_coach.throttle import LoginThrottle
 from chess_coach.board_settings import normalize_settings
+from chess_coach.security import cors_settings
 from chess_coach.analysis.engine import find_stockfish
 from chess_coach.puzzles import (
     init_puzzles_table, get_training_puzzles,
@@ -31,9 +32,12 @@ from chess_coach.puzzles import (
 
 app = FastAPI(title="Chess Coach API")
 
+_cors_origins, _cors_regex = cors_settings(_os.environ)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins,
+    allow_origin_regex=_cors_regex,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],

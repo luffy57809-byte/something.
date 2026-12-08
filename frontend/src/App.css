@@ -118,3 +118,19 @@ a:hover { color: var(--maple); }
   h1 { font-size: 1.6rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---- Phone polish ---- */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: hidden; }
+button, .btn, .tab, .count-btn, .seg-btn, .rep-tab, .mv { touch-action: manipulation; }
+.game-players, .navbar-user, .verdict-username { overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  /* Comfortable tap targets (about 44px) */
+  .btn { min-height: 44px; }
+  .tab, .count-btn, .seg-btn { min-height: 40px; }
+  /* 16px inputs stop iOS Safari from zooming the page on focus */
+  .form-group input, .form-group select, .custom-count-input { font-size: 16px; }
+  /* Keep the fixed holiday button from covering the last bit of a page */
+  .app-container { padding-bottom: 4.5rem; }
+}

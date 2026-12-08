@@ -41,3 +41,9 @@
   .navbar { padding: 0.75rem 1rem; }
   .navbar-user { padding-left: 0; border-left: none; }
 }
+
+@media (max-width: 600px) {
+  .navbar { gap: 0.5rem 1rem; }
+  .navbar-links { gap: 0.25rem 1rem; width: 100%; }
+  .navbar-links a { padding: 0.5rem 0; }
+}

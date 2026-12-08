@@ -52,3 +52,10 @@
 .settings-preview { display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
 
 @media (max-width: 800px) { .settings-body { grid-template-columns: 1fr; } }
+
+@media (max-width: 600px) {
+  .swatch-grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+  .seg-btn { padding: 0.5rem 0.9rem; }
+  .check-row { min-height: 40px; }
+  .check-row input { width: 20px; height: 20px; }
+}

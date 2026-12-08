@@ -131,3 +131,7 @@ html[data-holiday="christmas"] .btn-primary {
     animation: none;
   }
 }
+
+@media (max-width: 600px) {
+  .holiday-toggle { left: 0.5rem; bottom: 0.5rem; font-size: 0.7rem; padding: 0.3rem 0.7rem; opacity: 0.85; }
+}

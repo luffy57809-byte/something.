@@ -7,8 +7,9 @@ from sqlalchemy import text
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from chess_coach.database import engine
+from chess_coach.security import load_secret_key
 
-SECRET_KEY = os.environ.get("JWT_SECRET", "change-this-in-production-please")
+SECRET_KEY, _SECRET_WAS_GENERATED = load_secret_key(os.environ)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7
 

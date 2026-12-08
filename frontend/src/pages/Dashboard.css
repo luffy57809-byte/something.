@@ -104,3 +104,11 @@
   .progress-stats { grid-template-columns: 1fr; }
   .pattern-row { grid-template-columns: 7rem 1fr 2rem; }
 }
+
+@media (max-width: 600px) {
+  .stat-card { padding: 1rem 0.5rem; }
+  .stat-value { font-size: 1.7rem; }
+  .game-row { padding: 0.75rem; }
+  .game-meta { flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+  .game-count-options .count-btn { flex: 1 1 auto; }
+}
