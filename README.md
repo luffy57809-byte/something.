@@ -23,6 +23,7 @@ In a second terminal:
 - `FRONTEND_URL` public address of the frontend, used in emailed links
 - `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` turn on email verification and password reset (off if unset)
 - `REACT_APP_API_URL` optional backend address for the frontend build
+- `LICHESS_TOKEN` free Lichess API token (lichess.org/account/oauth/token, no scopes needed) that powers the Opening Trainer
 
 ## Tests
     python -m unittest discover -s tests -t . -v

@@ -1,0 +1,160 @@
+// Logic for the opening trainer. No React and no chess library in here, so it is easy to test.
+
+export const MIN_GAMES = 30;      // a position seen in fewer games than this is "out of book"
+export const MAIN_SHARE = 15;     // at least this % of players: a main move
+export const PLAYABLE_SHARE = 5;  // at least this %: playable. Below it, the move is sent back.
+export const MAX_PLY = 30;        // stop a session after this many half-moves
+
+export const RATING_BANDS = [
+  { id: 'beginner', label: 'Beginner (1000-1400)' },
+  { id: 'club', label: 'Club (1600-1800)' },
+  { id: 'strong', label: 'Strong (2000-2200)' },
+  { id: 'expert', label: 'Expert (2500+)' },
+];
+
+// Starting points. The moves are played for both sides, then it is the chosen colour's turn.
+// White courses need an even number of moves and Black courses an odd number.
+export const COURSES = [
+  { id: 'white-start', name: 'Start from move 1', color: 'white', moves: [] },
+  { id: 'white-italian', name: 'Italian Game or Ruy Lopez', color: 'white', moves: ['e4', 'e5', 'Nf3', 'Nc6'] },
+  { id: 'white-sicilian', name: 'Open Sicilian', color: 'white', moves: ['e4', 'c5', 'Nf3', 'd6'] },
+  { id: 'white-qg', name: "Queen's Gambit", color: 'white', moves: ['d4', 'd5'] },
+  { id: 'white-london', name: 'London System', color: 'white', moves: ['d4', 'd5', 'Bf4', 'Nf6', 'e3', 'e6'] },
+  { id: 'black-e4', name: 'Defend against 1.e4', color: 'black', moves: ['e4'] },
+  { id: 'black-d4', name: 'Defend against 1.d4', color: 'black', moves: ['d4'] },
+  { id: 'black-sicilian', name: 'Sicilian Defence (Open)', color: 'black', moves: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3'] },
+  { id: 'black-french', name: 'French Defence', color: 'black', moves: ['e4', 'e6', 'd4', 'd5', 'Nc3'] },
+  { id: 'black-caro', name: 'Caro-Kann Defence', color: 'black', moves: ['e4', 'c6', 'd4', 'd5', 'Nc3'] },
+  { id: 'black-scandi', name: 'Scandinavian Defence', color: 'black', moves: ['e4', 'd5', 'exd5'] },
+  { id: 'black-ruy', name: 'Ruy Lopez (as Black)', color: 'black', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'] },
+  { id: 'black-italian', name: 'Italian Game (as Black)', color: 'black', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'] },
+  { id: 'black-qg', name: "Queen's Gambit (as Black)", color: 'black', moves: ['d4', 'd5', 'c4'] },
+  { id: 'black-slav', name: 'Slav Defence', color: 'black', moves: ['d4', 'd5', 'c4', 'c6', 'Nf3'] },
+  { id: 'black-kid', name: "King's Indian Defence", color: 'black', moves: ['d4', 'Nf6', 'c4', 'g6', 'Nc3'] },
+];
+
+// Play each course's moves with the chess library and keep only the ones that are legal and end
+// on the right colour's turn. A mistyped line is skipped instead of breaking the page.
+export function buildCourses(ChessCtor, courses = COURSES) {
+  const out = [];
+  courses.forEach((c) => {
+    try {
+      const game = new ChessCtor();
+      c.moves.forEach((san) => {
+        if (!game.move(san)) throw new Error('illegal move ' + san);
+      });
+      const turn = game.turn() === 'w' ? 'white' : 'black';
+      if (turn === c.color) out.push({ ...c, fen: game.fen() });
+    } catch (e) {
+      // skip this entry
+    }
+  });
+  return out;
+}
+
+// "1. e4 e5 2. Nf3 Nc6" (a Black course shows the dots for a missing White move)
+export function lineText(moves) {
+  if (!moves.length) return 'The starting position';
+  const parts = [];
+  moves.forEach((san, i) => {
+    if (i % 2 === 0) parts.push(`${i / 2 + 1}. ${san}`);
+    else parts.push(san);
+  });
+  return parts.join(' ');
+}
+
+export function isOutOfBook(data) {
+  return !data || !data.moves || data.moves.length === 0 || data.total < MIN_GAMES;
+}
+
+export function topMove(data) {
+  const rows = (data && data.moves) || [];
+  return rows.reduce((best, m) => (!best || m.games > best.games ? m : best), null);
+}
+
+// Judge the move a player just tried against what real players do in that position
+export function judgeMove(data, san) {
+  const rows = (data && data.moves) || [];
+  const row = rows.find((m) => m.san === san) || null;
+  const top = topMove(data);
+  if (!row) return { verdict: 'novelty', accepted: false, row: null, top };
+  if (row.share >= MAIN_SHARE) return { verdict: 'main', accepted: true, row, top };
+  if (row.share >= PLAYABLE_SHARE) return { verdict: 'playable', accepted: true, row, top };
+  return { verdict: 'rare', accepted: false, row, top };
+}
+
+// The computer's reply: a move chosen at random, weighted by how many games chose it
+export function pickReply(data, rand = Math.random) {
+  const rows = (data && data.moves) || [];
+  const total = rows.reduce((s, m) => s + m.games, 0);
+  if (!total) return null;
+  let r = rand() * total;
+  for (let i = 0; i < rows.length; i += 1) {
+    r -= rows[i].games;
+    if (r < 0) return rows[i];
+  }
+  return rows[rows.length - 1];
+}
+
+// Score of a move for the given colour (a win counts 1, a draw half), as a percentage
+export function scorePercent(color, row) {
+  if (!row) return 0;
+  const own = color === 'white' ? row.white : row.black;
+  return Math.round((own + row.draws / 2) * 10) / 10;
+}
+
+export function formatGames(n) {
+  const v = Number(n) || 0;
+  let s;
+  if (v >= 1e6) s = `${(v / 1e6).toFixed(1)}M`;
+  else if (v >= 1e4) s = `${Math.round(v / 1e3)}k`;
+  else if (v >= 1e3) s = `${(v / 1e3).toFixed(1)}k`;
+  else s = String(v);
+  return s.replace(/\.0(?=[kM])/, '');
+}
+
+// Castling arrives as king-takes-rook (e1h1), so draw the king's real path instead
+export function hintSquares(row, color) {
+  if (!row) return null;
+  const rank = color === 'white' ? '1' : '8';
+  if (row.san === 'O-O') return { from: `e${rank}`, to: `g${rank}` };
+  if (row.san === 'O-O-O') return { from: `e${rank}`, to: `c${rank}` };
+  const m = /^([a-h][1-8])([a-h][1-8])/.exec(row.uci || '');
+  return m ? { from: m[1], to: m[2] } : null;
+}
+
+export function feedbackFor(j, san, color) {
+  const top = j.top;
+  const topText = top ? ` The most popular move is ${top.san} (${top.share}% of players).` : '';
+  switch (j.verdict) {
+    case 'main':
+      return {
+        tone: 'good',
+        text: `Good. ${san} is a main move: ${j.row.share}% of players choose it, and it scores ${scorePercent(color, j.row)}% for you.`,
+      };
+    case 'playable':
+      return {
+        tone: 'ok',
+        text: `Playable. ${j.row.share}% of players choose ${san} and it scores ${scorePercent(color, j.row)}% for you.${top && top.san !== san ? topText : ''}`,
+      };
+    case 'rare':
+      return {
+        tone: 'bad',
+        text: `Too rare. Only ${j.row.share}% of players choose ${san} here.${topText} Try again.`,
+      };
+    default:
+      return {
+        tone: 'bad',
+        text: `Hardly anyone plays ${san} here.${topText} Try again.`,
+      };
+  }
+}
+
+export function accuracyPercent(stats) {
+  return stats.moves ? Math.round((100 * stats.firstTry) / stats.moves) : 0;
+}
+
+// A short label for the result bar of a move
+export function resultsLabel(row) {
+  return `White ${row.white}%, draws ${row.draws}%, Black ${row.black}%`;
+}

@@ -72,3 +72,6 @@ export const saveBoardSettings = (settings) => API.put('/user/settings', { setti
 
 export const getProgress = (username) =>
   API.get(`/user/${encodeURIComponent(username)}/progress`);
+
+export const getOpeningExplorer = (fen, band) =>
+  API.get('/openings/explore', { params: { fen, band } });

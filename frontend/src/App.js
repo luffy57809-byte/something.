@@ -6,6 +6,7 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import GameReport from './pages/GameReport';
 import PuzzleTrainer from './pages/PuzzleTrainer';
+import OpeningTrainer from './pages/OpeningTrainer';
 import CheatDetection from './pages/CheatDetection';
 import VerifyEmail from './pages/VerifyEmail';
 import ForgotPassword from './pages/ForgotPassword';
@@ -76,6 +77,9 @@ function App() {
             } />
             <Route path="/puzzles" element={
               <PrivateRoute><PuzzleTrainer /></PrivateRoute>
+            } />
+            <Route path="/openings" element={
+              <PrivateRoute><OpeningTrainer /></PrivateRoute>
             } />
           </Routes>
         </div>

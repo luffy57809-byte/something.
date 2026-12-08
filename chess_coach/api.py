@@ -25,6 +25,9 @@ from chess_coach.throttle import LoginThrottle
 from chess_coach.board_settings import normalize_settings
 from chess_coach.security import cors_settings
 from chess_coach.analysis.engine import find_stockfish
+from chess_coach.openings import (
+    DEFAULT_BAND, ExplorerError, RateWindow, fetch_explorer, valid_fen,
+)
 from chess_coach.puzzles import (
     init_puzzles_table, get_training_puzzles,
     record_attempt, get_puzzle_stats
@@ -414,6 +417,23 @@ def puzzle_stats(current_user: dict = Depends(get_current_user)):
     return {"username": current_user["username"], "puzzle_stats": stats}
 
 
+
+
+_explore_limit = RateWindow(limit=60, window=60.0)
+
+
+@app.get("/openings/explore")
+def openings_explore(fen: str, band: str = DEFAULT_BAND,
+                     current_user: dict = Depends(get_current_user)):
+    """Moves real players choose in a position, for the opening trainer."""
+    if not valid_fen(fen):
+        raise HTTPException(status_code=400, detail="That is not a valid position.")
+    if not _explore_limit.allow(str(current_user["id"])):
+        raise HTTPException(status_code=429, detail="Slow down a little and try again in a minute.")
+    try:
+        return fetch_explorer(fen, band, _os.environ.get("LICHESS_TOKEN"))
+    except ExplorerError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
 
 
 @app.get("/user/{username}/progress")

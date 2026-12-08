@@ -1,0 +1,69 @@
+.ot-back { margin-bottom: 0.75rem; }
+
+.ot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; }
+
+.ot-course {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  text-align: left;
+  padding: 1rem;
+  background: var(--table);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--walnut);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.ot-course:hover { background: var(--table-raised); }
+.ot-course-name { font-family: var(--font-display); font-size: 1.1rem; color: var(--maple); }
+.ot-course-side { color: var(--brass); font-size: 0.85rem; font-weight: 600; }
+.ot-course-line { color: var(--muted); font-size: 0.85rem; font-family: monospace; }
+
+.ot-body { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+.ot-board { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.ot-panel { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
+
+.ot-status { color: var(--muted); font-size: 0.95rem; min-height: 1.5em; }
+
+.ot-note {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.ot-note p + p { margin-top: 0.5rem; }
+.ot-note.good { background: rgba(127, 201, 143, 0.16); color: var(--good); }
+.ot-note.ok { background: rgba(227, 199, 90, 0.16); color: var(--inaccuracy); }
+.ot-note.bad { background: rgba(240, 118, 107, 0.16); color: var(--blunder); }
+.ot-note.done { background: var(--table); border: 1px solid var(--line); border-top: 3px solid var(--walnut); color: var(--text); }
+.ot-note .btn { margin-top: 0.6rem; }
+.ot-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+
+.ot-table-wrap { width: 100%; }
+.ot-table-wrap h3 { margin-bottom: 0.2rem; }
+.ot-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0.5rem 0; }
+.ot-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--line); }
+.ot-table td { padding: 0.4rem; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.ot-table tr.played td { background: rgba(211, 165, 72, 0.14); }
+.ot-san { font-family: monospace; font-weight: 600; color: var(--maple); }
+
+.ot-bar { display: inline-block; vertical-align: middle; width: 64px; height: 8px; background: var(--felt); border-radius: 4px; overflow: hidden; margin-right: 0.4rem; }
+.ot-bar i { display: block; height: 100%; background: var(--brass); }
+.ot-pct { color: var(--muted); font-size: 0.85rem; }
+
+.ot-result { display: flex; width: 90px; height: 10px; border-radius: 3px; overflow: hidden; border: 1px solid var(--line); }
+.ot-result i { display: block; height: 100%; }
+.ot-result .w { background: #ecdcb8; }
+.ot-result .d { background: #8d9a8a; }
+.ot-result .b { background: #1c1410; }
+
+@media (max-width: 600px) {
+  .ot-grid { grid-template-columns: 1fr; }
+  .ot-panel { flex-basis: 100%; }
+  .ot-bar { width: 44px; }
+  .ot-result { width: 64px; }
+}
