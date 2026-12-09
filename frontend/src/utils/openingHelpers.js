@@ -191,3 +191,47 @@ export function reviewSummaryText(stats) {
   const pct = Math.round((100 * stats.firstTry) / stats.done);
   return `You solved ${plural(stats.done, 'position')}, ${pct}% on the first try.`;
 }
+
+// ---------- your openings (report) ----------
+
+export const TRAIN_NAME_MAX = 60;
+const SAN_RE = /^[A-Za-z0-9=+#-]{2,8}$/;
+
+// The trainer address for one row of the report
+export function trainLink(row) {
+  const q = new URLSearchParams({ color: row.color, moves: row.train_moves.join(','), name: row.name });
+  return `/openings?${q.toString()}`;
+}
+
+// Reads that address back. Returns null for anything that is not a plausible line, so a
+// mistyped or tampered link just opens the normal opening list.
+export function parseTrainParams(search) {
+  const q = new URLSearchParams(search || '');
+  const color = q.get('color');
+  if (color !== 'white' && color !== 'black') return null;
+  const raw = q.get('moves');
+  if (raw === null) return null;
+  const moves = raw === '' ? [] : raw.split(',');
+  if (moves.length > MAX_PLY || !moves.every((m) => SAN_RE.test(m))) return null;
+  const name = (q.get('name') || '').replace(/[^\w .:'()/,&-]/g, '').trim().slice(0, TRAIN_NAME_MAX)
+    || 'Your opening';
+  return { color, moves, name };
+}
+
+export const recordText = (row) => `${row.wins}W ${row.draws}D ${row.losses}L`;
+
+export function slipText(row) {
+  if (!row.slip_games) return '';
+  const when = row.typical_slip_move ? `, usually around move ${row.typical_slip_move}` : '';
+  return `Mistake in the first 10 moves in ${row.slip_games} of ${plural(row.games, 'game')}${when}.`;
+}
+
+export function reportSummaryText(report) {
+  if (!report || !report.games) {
+    return 'No analyzed games found for this username yet. Analyze some games on the Dashboard first.';
+  }
+  const weak = report.openings.filter((o) => o.weak).length;
+  const head = `${plural(report.games, 'game')} analyzed.`;
+  if (weak) return `${head} ${plural(weak, 'opening')} to work on.`;
+  return `${head} No opening is clearly costing you points yet.`;
+}

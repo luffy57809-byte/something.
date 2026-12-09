@@ -3,6 +3,7 @@ import {
   COURSES, MIN_GAMES, buildCourses, lineText, isOutOfBook, judgeMove, pickReply,
   scorePercent, formatGames, hintSquares, feedbackFor, accuracyPercent,
   dueInText, reviewCountText, reviewSummaryText, REVIEW_BATCH,
+  TRAIN_NAME_MAX, trainLink, parseTrainParams, recordText, slipText, reportSummaryText,
 } from './openingHelpers';
 
 const row = (san, games, w, d, b, uci) => ({
@@ -167,5 +168,56 @@ describe('spaced repetition text', () => {
 
   test('a session is a sensible size', () => {
     expect(REVIEW_BATCH).toBeGreaterThan(4);
+  });
+});
+
+describe('your openings report', () => {
+  const ruy = {
+    color: 'white', name: 'Ruy Lopez', games: 4, wins: 1, draws: 1, losses: 2, score: 38,
+    slip_games: 2, typical_slip_move: 7, weak: true, train_moves: ['e4', 'e5', 'Nf3', 'Nc6'],
+  };
+
+  test('the trainer link round-trips', () => {
+    const link = trainLink(ruy);
+    expect(link.startsWith('/openings?')).toBe(true);
+    expect(parseTrainParams(link.slice(link.indexOf('?')))).toEqual({
+      color: 'white', moves: ['e4', 'e5', 'Nf3', 'Nc6'], name: 'Ruy Lopez',
+    });
+  });
+
+  test('White can start from move one', () => {
+    const r = { ...ruy, train_moves: [] };
+    expect(parseTrainParams(trainLink(r).slice(trainLink(r).indexOf('?'))).moves).toEqual([]);
+  });
+
+  test('odd links are refused', () => {
+    expect(parseTrainParams('')).toBe(null);
+    expect(parseTrainParams('?color=green&moves=e4')).toBe(null);
+    expect(parseTrainParams('?color=white')).toBe(null);
+    expect(parseTrainParams('?color=white&moves=e4,<script>')).toBe(null);
+    expect(parseTrainParams('?color=white&moves=' + Array(31).fill('e4').join(','))).toBe(null);
+  });
+
+  test('the name is cleaned and limited', () => {
+    expect(parseTrainParams('?color=white&moves=e4&name=%3Cb%3EHi%3C%2Fb%3E').name).toBe('bHi/b');
+    expect(parseTrainParams('?color=white&moves=e4&name=').name).toBe('Your opening');
+    expect(parseTrainParams('?color=white&moves=e4&name=' + 'a'.repeat(200)).name.length).toBe(TRAIN_NAME_MAX);
+  });
+
+  test('texts', () => {
+    expect(recordText(ruy)).toBe('1W 1D 2L');
+    expect(slipText(ruy)).toBe('Mistake in the first 10 moves in 2 of 4 games, usually around move 7.');
+    expect(slipText({ ...ruy, games: 1, slip_games: 1, typical_slip_move: null }))
+      .toBe('Mistake in the first 10 moves in 1 of 1 game.');
+    expect(slipText({ ...ruy, slip_games: 0 })).toBe('');
+  });
+
+  test('the summary line', () => {
+    expect(reportSummaryText(null)).toContain('No analyzed games');
+    expect(reportSummaryText({ games: 0, openings: [] })).toContain('No analyzed games');
+    expect(reportSummaryText({ games: 12, openings: [ruy, { ...ruy, weak: false }] }))
+      .toBe('12 games analyzed. 1 opening to work on.');
+    expect(reportSummaryText({ games: 1, openings: [{ ...ruy, weak: false }] }))
+      .toBe('1 game analyzed. No opening is clearly costing you points yet.');
   });
 });

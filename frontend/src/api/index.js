@@ -80,3 +80,6 @@ export const getOpeningReviews = (limit = 10) =>
 
 export const recordOpeningReview = (fen, correct, line = '') =>
   API.post('/openings/review', { fen, correct, line });
+
+export const getUserOpenings = (username) =>
+  API.get(`/user/${username}/openings`);

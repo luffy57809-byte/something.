@@ -28,6 +28,7 @@ from chess_coach.analysis.engine import find_stockfish
 from chess_coach.openings import (
     DEFAULT_BAND, ExplorerError, RateWindow, fetch_explorer, valid_fen,
 )
+from chess_coach.opening_report import get_opening_report
 from chess_coach.spaced import (
     ReviewError, get_due as get_due_reviews, init_reviews_table,
     record_review as record_opening_review,
@@ -465,6 +466,13 @@ def openings_review_record(req: ReviewRequest, current_user: dict = Depends(get_
         return record_opening_review(current_user["id"], req.fen, req.correct, req.line)
     except ReviewError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
+
+
+@app.get("/user/{username}/openings")
+def user_openings(username: str, current_user: dict = Depends(get_current_user)):
+    """The openings this player uses, with results and early mistakes."""
+    report = get_opening_report(username.lower())
+    return {"username": username, **report}
 
 
 @app.get("/user/{username}/progress")

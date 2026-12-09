@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
 import { getOpeningExplorer, getOpeningReviews, recordOpeningReview } from '../api';
 import {
   RATING_BANDS, MAX_PLY, MIN_GAMES, REVIEW_BATCH, buildCourses, lineText, isOutOfBook, judgeMove,
   pickReply, feedbackFor, formatGames, hintSquares, accuracyPercent, topMove, resultsLabel,
-  reviewCountText, reviewSummaryText,
+  reviewCountText, reviewSummaryText, parseTrainParams,
 } from '../utils/openingHelpers';
 import './OpeningTrainer.css';
 
@@ -18,6 +19,7 @@ const errorText = (err) => (err.response && err.response.data && err.response.da
 
 export default function OpeningTrainer() {
   const courses = useMemo(() => buildCourses(Chess), []);
+  const location = useLocation();
   const [view, setView] = useState('picker');       // picker | train | review
   const [colorFilter, setColorFilter] = useState('all');
   const [band, setBand] = useState('club');
@@ -166,6 +168,15 @@ export default function OpeningTrainer() {
     setSaved(0);
     advance(run);
   };
+
+  // A link from "My Openings" (/openings?color=white&moves=e4,e5&name=...) starts that line right away
+  useEffect(() => {
+    const wanted = parseTrainParams(location.search);
+    if (!wanted) return;
+    const [custom] = buildCourses(Chess, [{ id: 'custom', name: wanted.name, color: wanted.color, moves: wanted.moves }]);
+    if (custom) start(custom);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ---------- review: positions that are due, one at a time ----------
 
