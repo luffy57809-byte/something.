@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { DAILY_EVENT } from '../utils/dailyHelpers';
 
 const API = axios.create({
   baseURL: process.env.REACT_APP_API_URL ||
@@ -34,8 +35,18 @@ export const getGameReport = (game_id) =>
 export const getTrainingPuzzles = (chess_username) =>
   API.get(`/puzzles/training?chess_username=${chess_username}`);
 
+// Tells the daily goal chip in the navbar to refresh after something it counts was saved
+const notifyDaily = (res) => {
+  try {
+    window.dispatchEvent(new Event(DAILY_EVENT));
+  } catch (e) {
+    // nothing is listening, that is fine
+  }
+  return res;
+};
+
 export const submitAttempt = (puzzle_id, puzzle_source, solved) =>
-  API.post('/puzzles/attempt', { puzzle_id, puzzle_source, solved });
+  API.post('/puzzles/attempt', { puzzle_id, puzzle_source, solved }).then(notifyDaily);
 
 export const getPuzzleStats = () =>
   API.get('/puzzles/stats');
@@ -79,7 +90,11 @@ export const getOpeningReviews = (limit = 10) =>
   API.get('/openings/review/due', { params: { limit } });
 
 export const recordOpeningReview = (fen, correct, line = '') =>
-  API.post('/openings/review', { fen, correct, line });
+  API.post('/openings/review', { fen, correct, line }).then(notifyDaily);
 
 export const getUserOpenings = (username) =>
   API.get(`/user/${username}/openings`);
+
+export const getDailyGoal = (tz) => API.get('/daily', { params: { tz } });
+
+export const saveDailyGoal = (goal, tz) => API.post('/daily/goal', { goal, tz });

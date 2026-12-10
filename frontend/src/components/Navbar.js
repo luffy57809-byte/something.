@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import DailyGoal from './DailyGoal';
 import './Navbar.css';
 
 export default function Navbar() {
@@ -26,6 +27,7 @@ export default function Navbar() {
             <Link to="/my-openings">My Openings</Link>
             <Link to="/detect">Cheat Detection</Link>
             <Link to="/settings">Settings</Link>
+            <DailyGoal />
             <span className="navbar-user">{user.username}</span>
             <button className="btn btn-ghost" onClick={handleLogout}>Logout</button>
           </>

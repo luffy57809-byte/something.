@@ -1,0 +1,30 @@
+.dg { position: relative; }
+.dg-chip {
+  background: transparent; color: var(--maple); border: 1px solid var(--line); border-radius: 999px;
+  padding: 0.25rem 0.75rem; font: inherit; font-weight: 600; font-size: 0.875rem; cursor: pointer;
+}
+.dg-chip:hover { border-color: var(--brass); }
+.dg-chip.done { border-color: var(--good); color: var(--good); }
+.dg-sep { color: var(--muted); }
+.dg-panel {
+  position: absolute; right: 0; top: calc(100% + 0.5rem); z-index: 30;
+  width: min(320px, 90vw); padding: 1rem; background: var(--table-raised);
+  border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.dg-panel h3 { margin: 0 0 0.6rem; }
+.dg-progress { height: 10px; border-radius: 5px; background: var(--felt); border: 1px solid var(--line); overflow: hidden; }
+.dg-progress i { display: block; height: 100%; background: var(--brass); }
+.dg-line { margin: 0.6rem 0 0.2rem; font-weight: 600; }
+.dg-muted { margin: 0.2rem 0; color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
+.dg-streak { display: flex; justify-content: space-between; align-items: baseline; margin-top: 0.9rem; }
+.dg-week { display: flex; gap: 0.4rem; margin: 0.6rem 0 1rem; }
+.dg-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; color: var(--muted); font-size: 0.75rem; }
+.dg-bar { width: 100%; height: 40px; display: flex; align-items: flex-end; background: var(--felt); border-radius: 4px; overflow: hidden; }
+.dg-bar i { display: block; width: 100%; background: #8d9a8a; }
+.dg-day.met .dg-bar i { background: var(--good); }
+.dg-goal { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.4rem; }
+.dg-goal select { background: var(--felt); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 0.25rem 0.4rem; font: inherit; }
+.dg-error { color: var(--blunder); font-size: 0.85rem; margin: 0.4rem 0 0; }
+@media (max-width: 600px) {
+  .dg-panel { position: fixed; left: 1rem; right: 1rem; top: auto; width: auto; margin-top: 0.5rem; }
+}

@@ -28,6 +28,10 @@ from chess_coach.analysis.engine import find_stockfish
 from chess_coach.openings import (
     DEFAULT_BAND, ExplorerError, RateWindow, fetch_explorer, valid_fen,
 )
+from chess_coach.daily import (
+    DailyError, get_status as get_daily_status, init_daily_tables,
+    record_activity as record_daily_activity, set_goal as set_daily_goal,
+)
 from chess_coach.opening_report import get_opening_report
 from chess_coach.spaced import (
     ReviewError, get_due as get_due_reviews, init_reviews_table,
@@ -58,6 +62,7 @@ def startup():
     init_users_table()
     init_puzzles_table()
     init_reviews_table()
+    init_daily_tables()
 
 
 class RegisterRequest(BaseModel):
@@ -414,6 +419,7 @@ def submit_attempt(req: AttemptRequest,
         puzzle_source=req.puzzle_source,
         solved=req.solved
     )
+    _count_daily(current_user["id"], "puzzles")
     return {"recorded": True}
 
 
@@ -463,9 +469,11 @@ def openings_review_record(req: ReviewRequest, current_user: dict = Depends(get_
     if not _review_limit.allow(str(current_user["id"])):
         raise HTTPException(status_code=429, detail="Slow down a little and try again in a minute.")
     try:
-        return record_opening_review(current_user["id"], req.fen, req.correct, req.line)
+        result = record_opening_review(current_user["id"], req.fen, req.correct, req.line)
     except ReviewError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
+    _count_daily(current_user["id"], "openings")
+    return result
 
 
 @app.get("/user/{username}/openings")
@@ -473,6 +481,33 @@ def user_openings(username: str, current_user: dict = Depends(get_current_user))
     """The openings this player uses, with results and early mistakes."""
     report = get_opening_report(username.lower())
     return {"username": username, **report}
+
+
+def _count_daily(user_id, kind):
+    """Add to today's goal count. Counting must never get in the way of practising."""
+    try:
+        record_daily_activity(user_id, kind)
+    except Exception:
+        pass
+
+
+class GoalRequest(BaseModel):
+    goal: int
+    tz: Optional[int] = None
+
+
+@app.get("/daily")
+def daily_status(tz: Optional[int] = None, current_user: dict = Depends(get_current_user)):
+    """Today's progress, the streak and the last 7 days. tz is the browser's offset from UTC in minutes."""
+    return get_daily_status(current_user["id"], tz)
+
+
+@app.post("/daily/goal")
+def daily_set_goal(req: GoalRequest, current_user: dict = Depends(get_current_user)):
+    try:
+        return set_daily_goal(current_user["id"], req.goal, req.tz)
+    except DailyError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
 
 
 @app.get("/user/{username}/progress")
