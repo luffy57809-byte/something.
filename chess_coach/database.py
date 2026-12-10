@@ -1,7 +1,8 @@
 import os
 import json
 from chess_coach.models import GameRecord, MoveAnalysis
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
+from chess_coach.dbhelpers import sqlite_friendly
 
 # Use Supabase PostgreSQL in production, SQLite locally
 DATABASE_URL = os.environ.get(
@@ -16,6 +17,12 @@ elif DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 engine = create_engine(DATABASE_URL)
+
+
+if engine.dialect.name == "sqlite":
+    @event.listens_for(engine, "before_cursor_execute", retval=True)
+    def _number_rows_on_sqlite(conn, cursor, statement, parameters, context, executemany):
+        return sqlite_friendly(statement), parameters
 
 
 def get_connection():

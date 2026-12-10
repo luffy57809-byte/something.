@@ -7,6 +7,7 @@ from sqlalchemy import text
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from chess_coach.database import engine
+from chess_coach.dbhelpers import which_field_clashed
 from chess_coach.security import load_secret_key
 
 SECRET_KEY, _SECRET_WAS_GENERATED = load_secret_key(os.environ)
@@ -81,9 +82,10 @@ def create_user(username: str, email: str, password: str) -> dict:
             user_id = result.fetchone()[0]
             conn.commit()
         except Exception as e:
-            if "username" in str(e):
+            clash = which_field_clashed(e)
+            if clash == "username":
                 raise ValueError("Username already taken")
-            if "email" in str(e):
+            if clash == "email":
                 raise ValueError("Email already registered")
             raise
     return {"id": user_id, "username": username,

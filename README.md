@@ -24,6 +24,9 @@ In a second terminal:
 - `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` turn on email verification and password reset (off if unset)
 - `REACT_APP_API_URL` optional backend address for the frontend build
 - `LICHESS_TOKEN` free Lichess API token (lichess.org/account/oauth/token, no scopes needed) that powers the Opening Trainer
+- `SENTRY_DSN` optional Sentry address that turns on error tracking (off if unset; request bodies are never sent)
 
 ## Tests
+Install the test packages once: `pip install -r requirements-dev.txt`. Run the whole set the same way every time:
+
     python -m unittest discover -s tests -t . -v

@@ -32,6 +32,7 @@ from chess_coach.daily import (
     DailyError, get_status as get_daily_status, init_daily_tables,
     record_activity as record_daily_activity, set_goal as set_daily_goal,
 )
+from chess_coach.monitoring import init_monitoring
 from chess_coach.opening_report import get_opening_report
 from chess_coach.spaced import (
     ReviewError, get_due as get_due_reviews, init_reviews_table,
@@ -42,6 +43,7 @@ from chess_coach.puzzles import (
     record_attempt, get_puzzle_stats
 )
 
+init_monitoring()   # does nothing unless SENTRY_DSN is set
 app = FastAPI(title="Chess Coach API")
 
 _cors_origins, _cors_regex = cors_settings(_os.environ)
