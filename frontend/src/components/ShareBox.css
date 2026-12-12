@@ -1,0 +1,9 @@
+.share-box { margin-top: 0.75rem; }
+.share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.share-link {
+  flex: 1 1 260px; min-width: 0; padding: 0.5rem 0.75rem; font: inherit; font-size: 0.875rem;
+  color: var(--text); background: var(--table); border: 1px solid var(--line); border-radius: 6px;
+}
+.share-hint { color: var(--muted); font-size: 0.85rem; margin-top: 0; }
+.share-box .share-note { color: var(--muted); font-size: 0.85rem; margin-top: 0.4rem; }
+.shared-note { font-size: 0.9rem; }

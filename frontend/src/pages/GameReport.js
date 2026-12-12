@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
 import EvalBar from '../components/EvalBar';
-import { getGameReport } from '../api';
+import { getGameReport, getSharedGame } from '../api';
+import { useAuth } from '../context/AuthContext';
+import ShareBox from '../components/ShareBox';
+import { sharedTitle } from '../utils/shareHelpers';
 import {
   MARK, isFlagged, whitePov, formatEval, buildRows, graphPoints,
   indexFromClick, movesFromReport,
@@ -21,7 +24,8 @@ function squaresOf(fen, san) {
 }
 
 export default function GameReport() {
-  const { gameId } = useParams();
+  const { gameId, token } = useParams();   // token is set on the public /shared/:token page
+  const { user } = useAuth();
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -36,15 +40,30 @@ export default function GameReport() {
   const moves = useMemo(() => (report ? movesFromReport(report) : []), [report]);
 
   useEffect(() => {
-    getGameReport(decodeURIComponent(gameId))
+    (token ? getSharedGame(token) : getGameReport(decodeURIComponent(gameId)))
       .then((res) => {
         setReport(res.data);
         const first = movesFromReport(res.data).findIndex(isFlagged);
         setSel(first >= 0 ? first : 0);
       })
-      .catch(() => setError('Failed to load game report'))
+      .catch(() => setError(token ? 'This shared game is no longer available.' : 'Failed to load game report'))
       .finally(() => setLoading(false));
-  }, [gameId]);
+  }, [gameId, token]);
+
+  // A shared page should not show up in search engines, and gets a useful tab title
+  useEffect(() => {
+    if (!token) return undefined;
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex';
+    document.head.appendChild(meta);
+    const oldTitle = document.title;
+    document.title = sharedTitle(report);
+    return () => {
+      document.head.removeChild(meta);
+      document.title = oldTitle;
+    };
+  }, [token, report]);
 
   const select = (i) => {
     if (!moves.length) return;
@@ -180,6 +199,16 @@ export default function GameReport() {
       <div className="report-header">
         <h1>{report.white} vs {report.black}</h1>
         <p>{report.date} — Result: <strong>{report.result}</strong></p>
+        {token ? (
+          <p className="shared-note">
+            Shared game analysis.{' '}
+            {user
+              ? <Link to="/">Back to your games</Link>
+              : <Link to="/register">Analyze your own games free</Link>}
+          </p>
+        ) : (
+          <ShareBox gameId={decodeURIComponent(gameId)} />
+        )}
       </div>
 
       <div className="report-summary">

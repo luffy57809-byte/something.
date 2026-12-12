@@ -5,7 +5,7 @@ import hashlib
 import html as _html
 import uuid as _uuid
 import os as _os
-from fastapi import FastAPI, HTTPException, Depends, Header, BackgroundTasks, Request
+from fastapi import FastAPI, HTTPException, Depends, Header, BackgroundTasks, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
@@ -33,6 +33,9 @@ from chess_coach.daily import (
     record_activity as record_daily_activity, set_goal as set_daily_goal,
 )
 from chess_coach.monitoring import init_monitoring
+from chess_coach.sharing import (
+    ShareError, create_share, game_for_token, get_share, init_share_table, revoke_share,
+)
 from chess_coach.opening_report import get_opening_report
 from chess_coach.spaced import (
     ReviewError, get_due as get_due_reviews, init_reviews_table,
@@ -65,6 +68,7 @@ def startup():
     init_puzzles_table()
     init_reviews_table()
     init_daily_tables()
+    init_share_table()
 
 
 class RegisterRequest(BaseModel):
@@ -398,6 +402,45 @@ def game_report(game_id: str, current_user: dict = Depends(get_current_user)):
     if not report:
         raise HTTPException(status_code=404,
                             detail="Game not found or not yet analyzed")
+    return report
+
+
+class ShareRequest(BaseModel):
+    game_id: str
+
+
+@app.get("/share")
+def share_status(game_id: str, current_user: dict = Depends(get_current_user)):
+    """The link this player already made for a game (token is null if there is none)."""
+    return {"token": get_share(current_user["id"], game_id)}
+
+
+@app.post("/share")
+def share_game(req: ShareRequest, current_user: dict = Depends(get_current_user)):
+    if not get_game_report(req.game_id):
+        raise HTTPException(status_code=404, detail="Game not found or not yet analyzed")
+    try:
+        token = create_share(current_user["id"], req.game_id)
+    except ShareError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
+    return {"token": token}
+
+
+@app.delete("/share/{token}")
+def stop_sharing(token: str, current_user: dict = Depends(get_current_user)):
+    if not revoke_share(current_user["id"], token):
+        raise HTTPException(status_code=404, detail="That link was not found.")
+    return {"stopped": True}
+
+
+@app.get("/shared/{token}")
+def shared_game(token: str, response: Response):
+    """Open a shared game. No sign-in needed; this is what a friend sees."""
+    game_id = game_for_token(token)
+    report = get_game_report(game_id) if game_id else None
+    if not report:
+        raise HTTPException(status_code=404, detail="This shared game is no longer available.")
+    response.headers["Cache-Control"] = "no-store"   # so switching a link off takes effect at once
     return report
 
 

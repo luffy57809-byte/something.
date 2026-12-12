@@ -70,6 +70,7 @@ function App() {
             <Route path="/" element={
               <PrivateRoute><Dashboard /></PrivateRoute>
             } />
+            <Route path="/shared/:token" element={<GameReport />} />
             <Route path="/game/:gameId" element={
               <PrivateRoute><GameReport /></PrivateRoute>
             } />

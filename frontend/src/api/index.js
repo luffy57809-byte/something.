@@ -32,6 +32,18 @@ export const getUserGames = (username) =>
 export const getGameReport = (game_id) =>
   API.get(`/game/${game_id}`);
 
+export const getShareStatus = (game_id) =>
+  API.get('/share', { params: { game_id } });
+
+export const shareGame = (game_id) =>
+  API.post('/share', { game_id });
+
+export const stopSharing = (token) =>
+  API.delete(`/share/${encodeURIComponent(token)}`);
+
+export const getSharedGame = (token) =>
+  API.get(`/shared/${encodeURIComponent(token)}`);
+
 export const getTrainingPuzzles = (chess_username) =>
   API.get(`/puzzles/training?chess_username=${chess_username}`);
 

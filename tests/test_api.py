@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 SKIP = ""
 if "chess_coach.database" in sys.modules:
@@ -185,6 +186,50 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(res.status_code, 200, res.text)
         body = res.json()
         self.assertEqual((body["games"], body["openings"]), (0, []))
+
+    # ----- share links -----
+
+    @staticmethod
+    def fake_report(game_id):
+        if game_id != "game-100":
+            return None
+        return {"game_id": "game-100", "white": "alice", "black": "bob", "result": "1-0",
+                "date": "2026.12.01", "summary": {"accuracy_pct": 90}, "flagged_moves": [], "moves": []}
+
+    def test_share_link_flow(self):
+        _, mine = self.signup()
+        _, other = self.signup()
+        with mock.patch("chess_coach.api.get_game_report", side_effect=self.fake_report):
+            self.assertEqual(self.client.post("/share", json={"game_id": "game-100"}).status_code, 401)
+            self.assertEqual(self.client.post("/share", json={"game_id": "nope"}, headers=mine).status_code, 404)
+
+            made = self.client.post("/share", json={"game_id": "game-100"}, headers=mine)
+            self.assertEqual(made.status_code, 200, made.text)
+            token = made.json()["token"]
+            again = self.client.post("/share", json={"game_id": "game-100"}, headers=mine)
+            self.assertEqual(again.json()["token"], token)
+
+            status = self.client.get("/share", params={"game_id": "game-100"}, headers=mine)
+            self.assertEqual(status.json()["token"], token)
+            theirs = self.client.get("/share", params={"game_id": "game-100"}, headers=other)
+            self.assertIsNone(theirs.json()["token"])
+
+            # anyone can open the link, with no login at all
+            public = self.client.get("/shared/" + token)
+            self.assertEqual(public.status_code, 200, public.text)
+            self.assertEqual(public.json()["white"], "alice")
+            self.assertEqual(public.headers.get("cache-control"), "no-store")
+
+            # only the owner can switch it off
+            self.assertEqual(self.client.delete("/share/" + token, headers=other).status_code, 404)
+            self.assertEqual(self.client.get("/shared/" + token).status_code, 200)
+            self.assertEqual(self.client.delete("/share/" + token, headers=mine).status_code, 200)
+            self.assertEqual(self.client.get("/shared/" + token).status_code, 404)
+
+    def test_shared_links_that_do_not_exist(self):
+        with mock.patch("chess_coach.api.get_game_report", side_effect=self.fake_report):
+            for bad in ("nope", "x" * 40, "a%20b"):
+                self.assertEqual(self.client.get("/shared/" + bad).status_code, 404, bad)
 
 
 if __name__ == "__main__":
