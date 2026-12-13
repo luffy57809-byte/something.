@@ -42,6 +42,7 @@ from chess_coach.endgames import (
     EndgameError, get_progress as get_endgame_progress, init_endgame_table,
     record_result as record_endgame_result,
 )
+from chess_coach.ratings import get_rating_history
 from chess_coach.opening_report import get_opening_report
 from chess_coach.spaced import (
     ReviewError, get_due as get_due_reviews, init_reviews_table,
@@ -621,6 +622,12 @@ def weekly_summary(tz: Optional[int] = None, current_user: dict = Depends(get_cu
 @app.get("/user/{username}/progress")
 def user_progress(username: str, current_user: dict = Depends(get_current_user)):
     return get_user_progress(username.lower())
+
+
+@app.get("/user/{username}/ratings")
+def user_ratings(username: str, current_user: dict = Depends(get_current_user)):
+    """Rating over time for each time control, read from the games already analyzed."""
+    return get_rating_history(username.lower())
 
 
 @app.delete("/user/{username}/cache")

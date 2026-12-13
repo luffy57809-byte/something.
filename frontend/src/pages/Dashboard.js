@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { analyzeGames, getUserGames, getUserStats, clearCache } from '../api';
 import { useAuth } from '../context/AuthContext';
 import ProgressPanel from '../components/ProgressPanel';
+import RatingPanel from '../components/RatingPanel';
 import './Dashboard.css';
 
 function getResultClass(game, chessUsername) {
@@ -217,6 +218,8 @@ export default function Dashboard() {
           )}
 
           <ProgressPanel username={analyzedUsername} refreshKey={stats} />
+
+          <RatingPanel username={analyzedUsername} refreshKey={stats} />
 
           <div className="card">
             <h2>Recent Games</h2>

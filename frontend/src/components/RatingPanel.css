@@ -1,0 +1,12 @@
+.rating-tabs { margin-bottom: 1rem; }
+.rating-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1rem; }
+.rating-stat { text-align: center; }
+.rating-value { font-family: var(--font-display); font-size: 1.6rem; color: var(--brass); }
+.rating-value.up { color: var(--good); }
+.rating-value.down { color: var(--blunder); }
+.rating-label { color: var(--muted); font-size: 0.85rem; }
+.rating-chart { width: 100%; height: auto; display: block; margin: 0.5rem 0; background: var(--felt); border-radius: 4px; }
+.rating-legend { color: var(--muted); font-size: 0.85rem; }
+@media (max-width: 600px) {
+  .rating-stats { grid-template-columns: 1fr; }
+}

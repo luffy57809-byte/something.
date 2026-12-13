@@ -116,6 +116,7 @@ class ApiTests(unittest.TestCase):
             ("get", "/user/someone/openings", None),
             ("get", "/endgames/probe?fen=8/8/8/3k4/8/8/2Q5/4K3 w - - 0 1", None),
             ("get", "/endgames/progress", None),
+            ("get", "/user/someone/ratings", None),
             ("post", "/endgames/progress", {"lesson": "kq-vs-k", "mistakes": 0}),
         ]
         for method, path, body in calls:
@@ -306,6 +307,15 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(bad.status_code, 400)
         _, other = self.signup()
         self.assertEqual(self.client.get("/endgames/progress", headers=other).json(), {"lessons": {}})
+
+    # ----- rating history -----
+
+    def test_rating_history_for_a_player_with_no_games(self):
+        self.assertEqual(self.client.get("/user/nobody-at-all/ratings").status_code, 401)
+        _, headers = self.signup()
+        res = self.client.get("/user/nobody-at-all/ratings", headers=headers)
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(res.json(), {"categories": [], "default": None})
 
 
 if __name__ == "__main__":
