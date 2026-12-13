@@ -231,6 +231,44 @@ class ApiTests(unittest.TestCase):
             for bad in ("nope", "x" * 40, "a%20b"):
                 self.assertEqual(self.client.get("/shared/" + bad).status_code, 404, bad)
 
+    # ----- weekly summary -----
+
+    def test_weekly_summary(self):
+        self.avoid_midnight()
+        _, headers = self.signup()
+        self.assertEqual(self.client.get("/weekly").status_code, 401)
+
+        empty = self.client.get("/weekly", params={"tz": 0}, headers=headers)
+        self.assertEqual(empty.status_code, 200, empty.text)
+        body = empty.json()
+        self.assertEqual(len(body["days"]), 7)
+        self.assertEqual(body["this_week"]["total"], 0)
+
+        attempt = {"puzzle_id": "w1", "puzzle_source": "game", "solved": True}
+        self.assertEqual(self.client.post("/puzzles/attempt", json=attempt, headers=headers).status_code, 200)
+        week = self.client.get("/weekly", params={"tz": 0}, headers=headers).json()
+        self.assertEqual(week["this_week"]["puzzles"], 1)
+        self.assertEqual(week["this_week"]["puzzle_attempts"], 1)
+        self.assertEqual(week["this_week"]["solve_pct"], 100)
+
+    def test_weekly_summary_lists_the_weakest_openings_first(self):
+        _, headers = self.signup()
+        report = {"games": 12, "openings": [
+            {"name": "A", "color": "white", "games": 4, "score": 30, "weak": True},
+            {"name": "B", "color": "black", "games": 5, "score": 10, "weak": True},
+            {"name": "C", "color": "white", "games": 3, "score": 80, "weak": False},
+        ]}
+        with mock.patch("chess_coach.api.get_opening_report", return_value=report):
+            body = self.client.get("/weekly", params={"tz": 0}, headers=headers).json()
+        self.assertEqual([o["name"] for o in body["weak_openings"]], ["B", "A"])
+
+    def test_weekly_summary_survives_a_broken_opening_report(self):
+        _, headers = self.signup()
+        with mock.patch("chess_coach.api.get_opening_report", side_effect=RuntimeError("boom")):
+            res = self.client.get("/weekly", params={"tz": 0}, headers=headers)
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(res.json()["weak_openings"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -8,6 +8,7 @@ import GameReport from './pages/GameReport';
 import PuzzleTrainer from './pages/PuzzleTrainer';
 import OpeningTrainer from './pages/OpeningTrainer';
 import OpeningReport from './pages/OpeningReport';
+import Weekly from './pages/Weekly';
 import CheatDetection from './pages/CheatDetection';
 import VerifyEmail from './pages/VerifyEmail';
 import ForgotPassword from './pages/ForgotPassword';
@@ -85,6 +86,9 @@ function App() {
             } />
             <Route path="/my-openings" element={
               <PrivateRoute><OpeningReport /></PrivateRoute>
+            } />
+            <Route path="/weekly" element={
+              <PrivateRoute><Weekly /></PrivateRoute>
             } />
           </Routes>
         </div>

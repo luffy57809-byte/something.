@@ -36,6 +36,7 @@ from chess_coach.monitoring import init_monitoring
 from chess_coach.sharing import (
     ShareError, create_share, game_for_token, get_share, init_share_table, revoke_share,
 )
+from chess_coach.weekly import get_weekly
 from chess_coach.opening_report import get_opening_report
 from chess_coach.spaced import (
     ReviewError, get_due as get_due_reviews, init_reviews_table,
@@ -553,6 +554,21 @@ def daily_set_goal(req: GoalRequest, current_user: dict = Depends(get_current_us
         return set_daily_goal(current_user["id"], req.goal, req.tz)
     except DailyError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
+
+
+@app.get("/weekly")
+def weekly_summary(tz: Optional[int] = None, current_user: dict = Depends(get_current_user)):
+    """The last 7 days compared with the 7 before. tz is the browser's offset from UTC in minutes."""
+    weak = []
+    try:
+        report = get_opening_report(current_user["username"])
+        flagged = [r for r in report.get("openings", []) if r.get("weak")]
+        flagged.sort(key=lambda r: (r["score"], -r["games"]))
+        weak = [{"name": r["name"], "color": r["color"], "games": r["games"], "score": r["score"]}
+                for r in flagged[:3]]
+    except Exception as e:                          # the summary is still useful without this part
+        print(f"weekly summary: weak openings unavailable: {e}")
+    return get_weekly(current_user["id"], current_user["username"], tz_offset=tz, weak_openings=weak)
 
 
 @app.get("/user/{username}/progress")

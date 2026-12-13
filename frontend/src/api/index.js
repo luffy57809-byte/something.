@@ -110,3 +110,5 @@ export const getUserOpenings = (username) =>
 export const getDailyGoal = (tz) => API.get('/daily', { params: { tz } });
 
 export const saveDailyGoal = (goal, tz) => API.post('/daily/goal', { goal, tz });
+
+export const getWeekly = (tz) => API.get('/weekly', { params: { tz } });
