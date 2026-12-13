@@ -37,6 +37,11 @@ from chess_coach.sharing import (
     ShareError, create_share, game_for_token, get_share, init_share_table, revoke_share,
 )
 from chess_coach.weekly import get_weekly
+from chess_coach.tablebase import TablebaseError, fetch_tablebase
+from chess_coach.endgames import (
+    EndgameError, get_progress as get_endgame_progress, init_endgame_table,
+    record_result as record_endgame_result,
+)
 from chess_coach.opening_report import get_opening_report
 from chess_coach.spaced import (
     ReviewError, get_due as get_due_reviews, init_reviews_table,
@@ -70,6 +75,7 @@ def startup():
     init_reviews_table()
     init_daily_tables()
     init_share_table()
+    init_endgame_table()
 
 
 class RegisterRequest(BaseModel):
@@ -520,6 +526,47 @@ def openings_review_record(req: ReviewRequest, current_user: dict = Depends(get_
         raise HTTPException(status_code=e.status_code, detail=e.message)
     _count_daily(current_user["id"], "openings")
     return result
+
+
+_endgame_limit = RateWindow(limit=150, window=60.0)
+
+
+@app.get("/endgames/probe")
+def endgames_probe(fen: str, current_user: dict = Depends(get_current_user)):
+    """The exact result of a position (7 pieces or fewer) and of each legal move, for the endgame trainer."""
+    if not valid_fen(fen):
+        raise HTTPException(status_code=400, detail="That is not a valid position.")
+    if not _endgame_limit.allow(str(current_user["id"])):
+        raise HTTPException(status_code=429, detail="Slow down a little and try again in a minute.")
+    try:
+        return fetch_tablebase(fen)
+    except TablebaseError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
+
+
+_endgame_save_limit = RateWindow(limit=30, window=60.0)
+
+
+class EndgameResult(BaseModel):
+    lesson: str
+    mistakes: int = 0
+
+
+@app.get("/endgames/progress")
+def endgames_progress(current_user: dict = Depends(get_current_user)):
+    """Which endgame lessons this player has finished."""
+    return get_endgame_progress(current_user["id"])
+
+
+@app.post("/endgames/progress")
+def endgames_record(req: EndgameResult, current_user: dict = Depends(get_current_user)):
+    """Save a finished run of an endgame lesson."""
+    if not _endgame_save_limit.allow(str(current_user["id"])):
+        raise HTTPException(status_code=429, detail="Slow down a little and try again in a minute.")
+    try:
+        return record_endgame_result(current_user["id"], req.lesson, req.mistakes)
+    except EndgameError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
 
 
 @app.get("/user/{username}/openings")

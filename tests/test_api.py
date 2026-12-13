@@ -114,6 +114,9 @@ class ApiTests(unittest.TestCase):
             ("post", "/openings/review", review),
             ("get", "/puzzles/stats", None),
             ("get", "/user/someone/openings", None),
+            ("get", "/endgames/probe?fen=8/8/8/3k4/8/8/2Q5/4K3 w - - 0 1", None),
+            ("get", "/endgames/progress", None),
+            ("post", "/endgames/progress", {"lesson": "kq-vs-k", "mistakes": 0}),
         ]
         for method, path, body in calls:
             kwargs = {"json": body} if body is not None else {}
@@ -268,6 +271,41 @@ class ApiTests(unittest.TestCase):
             res = self.client.get("/weekly", params={"tz": 0}, headers=headers)
         self.assertEqual(res.status_code, 200, res.text)
         self.assertEqual(res.json()["weak_openings"], [])
+
+    # ----- endgame trainer -----
+
+    def test_endgame_probe_returns_the_tablebase_answer(self):
+        _, headers = self.signup()
+        fen = "8/8/8/3k4/8/8/2Q5/4K3 w - - 0 1"
+        answer = {"category": "win", "dtz": 15, "dtm": 15, "checkmate": False, "stalemate": False,
+                  "insufficient_material": False, "moves": []}
+        with mock.patch("chess_coach.api.fetch_tablebase", return_value=answer) as fake:
+            res = self.client.get("/endgames/probe", params={"fen": fen}, headers=headers)
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(res.json()["category"], "win")
+        fake.assert_called_once_with(fen)
+
+    def test_endgame_probe_refuses_bad_positions(self):
+        _, headers = self.signup()
+        res = self.client.get("/endgames/probe", params={"fen": "nonsense"}, headers=headers)
+        self.assertEqual(res.status_code, 400)
+        too_many = self.client.get("/endgames/probe", params={"fen": START}, headers=headers)
+        self.assertEqual(too_many.status_code, 400)
+        self.assertIn("7 pieces", too_many.json()["detail"])
+
+    def test_endgame_progress_flow(self):
+        _, headers = self.signup()
+        self.assertEqual(self.client.get("/endgames/progress", headers=headers).json(), {"lessons": {}})
+        saved = self.client.post("/endgames/progress", json={"lesson": "kq-vs-k", "mistakes": 3}, headers=headers)
+        self.assertEqual(saved.status_code, 200, saved.text)
+        self.assertEqual(saved.json(), {"completions": 1, "best_mistakes": 3})
+        self.client.post("/endgames/progress", json={"lesson": "kq-vs-k", "mistakes": 1}, headers=headers)
+        lessons = self.client.get("/endgames/progress", headers=headers).json()["lessons"]
+        self.assertEqual((lessons["kq-vs-k"]["completions"], lessons["kq-vs-k"]["best_mistakes"]), (2, 1))
+        bad = self.client.post("/endgames/progress", json={"lesson": "Not Valid!", "mistakes": 0}, headers=headers)
+        self.assertEqual(bad.status_code, 400)
+        _, other = self.signup()
+        self.assertEqual(self.client.get("/endgames/progress", headers=other).json(), {"lessons": {}})
 
 
 if __name__ == "__main__":

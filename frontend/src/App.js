@@ -9,6 +9,7 @@ import PuzzleTrainer from './pages/PuzzleTrainer';
 import OpeningTrainer from './pages/OpeningTrainer';
 import OpeningReport from './pages/OpeningReport';
 import Weekly from './pages/Weekly';
+import EndgameTrainer from './pages/EndgameTrainer';
 import CheatDetection from './pages/CheatDetection';
 import VerifyEmail from './pages/VerifyEmail';
 import ForgotPassword from './pages/ForgotPassword';
@@ -83,6 +84,9 @@ function App() {
             } />
             <Route path="/openings" element={
               <PrivateRoute><OpeningTrainer /></PrivateRoute>
+            } />
+            <Route path="/endgames" element={
+              <PrivateRoute><EndgameTrainer /></PrivateRoute>
             } />
             <Route path="/my-openings" element={
               <PrivateRoute><OpeningReport /></PrivateRoute>

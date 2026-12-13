@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
+import TrainerTabs from '../components/TrainerTabs';
 import { getOpeningExplorer, getOpeningReviews, recordOpeningReview } from '../api';
 import {
   RATING_BANDS, MAX_PLY, MIN_GAMES, REVIEW_BATCH, buildCourses, lineText, isOutOfBook, judgeMove,
@@ -371,6 +372,7 @@ export default function OpeningTrainer() {
     const due = reviewInfo ? reviewInfo.due : 0;
     return (
       <div className="ot">
+        <TrainerTabs />
         <div className="trainer-header">
           <h1>Opening Trainer</h1>
           <p>

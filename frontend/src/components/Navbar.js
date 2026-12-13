@@ -23,7 +23,7 @@ export default function Navbar() {
           <>
             <Link to="/">Dashboard</Link>
             <Link to="/puzzles">Puzzles</Link>
-            <Link to="/openings">Openings</Link>
+            <Link to="/openings">Train</Link>
             <Link to="/my-openings">My Openings</Link>
             <Link to="/weekly">Weekly</Link>
             <Link to="/detect">Cheat Detection</Link>

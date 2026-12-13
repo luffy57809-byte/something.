@@ -1,0 +1,9 @@
+.eg-level { margin: 1.5rem 0 0.75rem; display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.eg-level h2 { font-size: 1.25rem; }
+.eg-level span { color: var(--muted); font-size: 0.9rem; }
+.eg-lesson-goal { color: var(--brass); font-size: 0.85rem; font-weight: 600; }
+.eg-lesson-blurb { color: var(--muted); font-size: 0.9rem; }
+.eg-lesson.done { border-top-color: var(--good); }
+.eg-badge { color: var(--good); font-size: 0.85rem; font-weight: 600; }
+.eg-tip { color: var(--muted); max-width: 60ch; margin-top: 0.4rem; }
+.eg-failed { border-top-color: var(--mistake); }
