@@ -5,7 +5,7 @@ import ChessBoard from '../components/ChessBoard';
 import TrainerTabs from '../components/TrainerTabs';
 import { getOpeningExplorer, getOpeningReviews, recordOpeningReview } from '../api';
 import {
-  RATING_BANDS, MAX_PLY, MIN_GAMES, REVIEW_BATCH, buildCourses, lineText, isOutOfBook, judgeMove,
+  RATING_BANDS, MAX_PLY, MIN_GAMES, LEAVE_BOOK_RETRIES, leaveBookText, REVIEW_BATCH, buildCourses, lineText, isOutOfBook, judgeMove,
   pickReply, feedbackFor, formatGames, hintSquares, accuracyPercent, topMove, resultsLabel,
   reviewCountText, reviewSummaryText, parseTrainParams,
 } from '../utils/openingHelpers';
@@ -47,6 +47,7 @@ export default function OpeningTrainer() {
   const dataRef = useRef(null);
   const runRef = useRef(0);        // changes whenever a session starts or ends, so old requests are ignored
   const timerRef = useRef(null);
+  const leaveRef = useRef(0);      // moves taken back on this position because they left the book
   const triesRef = useRef(0);      // wrong tries (and hints) on the current position
   const recordedRef = useRef(false); // the first try at this position has been sent to the server
   const colorRef = useRef('white');
@@ -82,11 +83,16 @@ export default function OpeningTrainer() {
   }, []);
 
   // Look up the current position, then either wait for the player or play the computer's reply
-  const advance = useCallback(async (run) => {
+  // `mine` is set right after the player's own move: { data: the position before it, firstTry }
+  const advance = useCallback(async (run, mine) => {
     const game = gameRef.current;
     if (!game || run !== runRef.current) return;
     setError('');
+    const countMove = () => {
+      if (mine) setStats((s) => ({ ...s, moves: s.moves + 1, firstTry: s.firstTry + (mine.firstTry ? 1 : 0) }));
+    };
     if (game.isGameOver() || game.history().length >= MAX_PLY) {
+      countMove();
       finish(run, 'You reached the end of this line. Nicely done.');
       return;
     }
@@ -99,7 +105,7 @@ export default function OpeningTrainer() {
       data = res.data;
     } catch (err) {
       if (run !== runRef.current) return;
-      retryRef.current = () => advance(run);
+      retryRef.current = () => advance(run, mine);
       setError(errorText(err));
       setStatus('stalled');
       return;
@@ -111,12 +117,31 @@ export default function OpeningTrainer() {
       setOpeningName(`${data.opening.eco ? data.opening.eco + ' ' : ''}${data.opening.name}`);
     }
     if (isOutOfBook(data)) {
-      finish(run, `You have left the book. Fewer than ${MIN_GAMES} games reached this position, so there is nothing more to practise here.`);
+      if (mine && leaveRef.current < LEAVE_BOOK_RETRIES) {
+        // the player's own move left the book: take it back and let them choose again
+        leaveRef.current += 1;
+        triesRef.current += 1;
+        const played = game.undo();
+        dataRef.current = mine.data;
+        setFen(game.fen());
+        setLastMove(null);
+        setHint(null);
+        setStats((s) => ({ ...s, mistakes: s.mistakes + 1 }));
+        setFeedback({ tone: 'bad', text: leaveBookText(played ? played.san : 'that move') });
+        setStatus('your-turn');
+        return;
+      }
+      countMove();
+      finish(run, mine
+        ? `You have left the book. Fewer than ${MIN_GAMES} games reached this position, so there is nothing more to practise here. Press Play again to try another path.`
+        : `This line runs out of book here. Fewer than ${MIN_GAMES} games reached this position. Press Play again to try another path.`);
       return;
     }
+    countMove();
 
     const myTurn = game.turn() === colorRef.current.charAt(0);
     if (myTurn) {
+      leaveRef.current = 0;
       triesRef.current = 0;
       recordedRef.current = false;
       setStatus('your-turn');
@@ -151,6 +176,7 @@ export default function OpeningTrainer() {
     colorRef.current = c.color;
     bandRef.current = band;
     dataRef.current = null;
+    leaveRef.current = 0;
     triesRef.current = 0;
     recordedRef.current = false;
     retryRef.current = () => advance(run);
@@ -353,8 +379,7 @@ export default function OpeningTrainer() {
       setStatus('solved');
       return true;
     }
-    setStats((s) => ({ ...s, moves: s.moves + 1, firstTry: s.firstTry + (firstTry ? 1 : 0) }));
-    advance(runRef.current);
+    advance(runRef.current, { data, firstTry });
     return true;
   };
 

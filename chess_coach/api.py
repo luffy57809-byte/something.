@@ -43,6 +43,7 @@ from chess_coach.endgames import (
     record_result as record_endgame_result,
 )
 from chess_coach.ratings import get_rating_history
+from chess_coach.position_eval import PositionEvalError, evaluate_position
 from chess_coach.opening_report import get_opening_report
 from chess_coach.spaced import (
     ReviewError, get_due as get_due_reviews, init_reviews_table,
@@ -474,6 +475,22 @@ def submit_attempt(req: AttemptRequest,
     )
     _count_daily(current_user["id"], "puzzles")
     return {"recorded": True}
+
+
+_puzzle_eval_limit = RateWindow(limit=120, window=60.0)
+
+
+@app.get("/puzzles/eval")
+def puzzles_eval(fen: str, current_user: dict = Depends(get_current_user)):
+    """Engine evaluation of a position (White's view, ready for the eval bar)."""
+    if not valid_fen(fen):
+        raise HTTPException(status_code=400, detail="That is not a valid position.")
+    if not _puzzle_eval_limit.allow(str(current_user["id"])):
+        raise HTTPException(status_code=429, detail="Slow down a little and try again in a minute.")
+    try:
+        return evaluate_position(fen)
+    except PositionEvalError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
 
 
 @app.get("/puzzles/stats")

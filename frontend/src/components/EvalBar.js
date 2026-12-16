@@ -16,6 +16,7 @@ export default function EvalBar({ evalScore, color = 'white', flip = false }) {
   const formatEval = (cp) => {
     if (Math.abs(cp) >= 900) {
       const mateIn = Math.ceil((1000 - Math.abs(cp)) / 10);
+      if (mateIn < 1) return cp > 0 ? '1-0' : '0-1';   // the game is over
       return cp > 0 ? `M${mateIn}` : `-M${mateIn}`;
     }
     const pawns = (Math.abs(cp) / 100).toFixed(1);

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
 import EvalBar from '../components/EvalBar';
-import { getTrainingPuzzles, submitAttempt, getPuzzleStats } from '../api';
+import { getTrainingPuzzles, submitAttempt, getPuzzleStats, getPuzzleEval } from '../api';
 import './PuzzleTrainer.css';
 
 function materialEval(fen) {
@@ -71,12 +71,29 @@ export default function PuzzleTrainer() {
       setReplying(false);
       setProgressNote('');
       setBestHint('');
-      // Set initial eval from puzzle data
-      const initEval = currentPuzzle?.eval_before || 0;
-      setEvalScore(initEval);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIndex, currentType]);
+
+  // The eval bar follows whatever position is on the board: ask the engine, and fall back to
+  // counting material if the server cannot answer.
+  useEffect(() => {
+    if (!currentFen) return undefined;
+    let alive = true;
+    const timer = setTimeout(() => {
+      getPuzzleEval(currentFen)
+        .then((res) => {
+          if (alive && typeof res.data.eval === 'number') setEvalScore(res.data.eval);
+        })
+        .catch(() => {
+          if (alive) setEvalScore(materialEval(currentFen));
+        });
+    }, 150);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [currentFen]);
 
   const handleLoad = async (e) => {
     e.preventDefault();
@@ -124,7 +141,6 @@ export default function PuzzleTrainer() {
       } catch { /* keep the raw move */ }
       setBestHint(hint);
       setCurrentFen(newFen);
-      setEvalScore(materialEval(newFen));
       setProgressNote('');
       setMoveStatus('wrong');
       submitAttempt(currentPuzzle.puzzle_id, currentType, false);
@@ -132,7 +148,6 @@ export default function PuzzleTrainer() {
     }
 
     setCurrentFen(newFen);
-    setEvalScore(materialEval(newFen));
 
     if (solutionStep + 1 >= solution.length) {
       setProgressNote('');
@@ -153,7 +168,6 @@ export default function PuzzleTrainer() {
         g.move({ from: reply.slice(0, 2), to: reply.slice(2, 4), promotion: reply[4] });
         const fen2 = g.fen();
         setCurrentFen(fen2);
-        setEvalScore(materialEval(fen2));
       } catch { /* ignore a bad reply move */ }
       setSolutionStep(step + 2);
       setReplying(false);
@@ -173,13 +187,6 @@ export default function PuzzleTrainer() {
         if (!result) return false;
         const newFen = game.fen();
         setCurrentFen(newFen);
-        const pieceValues = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-        let whiteMat = 0, blackMat = 0;
-        for (const ch of newFen.split(' ')[0]) {
-          if (ch in pieceValues) blackMat += pieceValues[ch];
-          else if (ch.toLowerCase() in pieceValues) whiteMat += pieceValues[ch.toLowerCase()];
-        }
-        setEvalScore((whiteMat - blackMat) * 100);
         if (moveStatus !== 'freeplay') setMoveStatus('freeplay');
         return true;
       } catch { return false; }
@@ -217,15 +224,6 @@ export default function PuzzleTrainer() {
     // Update board to show the played move
     const newFen = game.fen();
     setCurrentFen(newFen);
-
-    // Rough eval update based on material
-    const pieceValues = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-    let whiteMat = 0, blackMat = 0;
-    for (const ch of newFen.split(' ')[0]) {
-      if (ch in pieceValues) blackMat += pieceValues[ch];
-      else if (ch.toLowerCase() in pieceValues) whiteMat += pieceValues[ch.toLowerCase()];
-    }
-    setEvalScore((whiteMat - blackMat) * 100);
 
     if (isCorrect) {
       setMoveStatus('correct');
@@ -366,7 +364,7 @@ export default function PuzzleTrainer() {
               </div>
 
               <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-                <EvalBar evalScore={evalScore} />
+                <EvalBar evalScore={evalScore} flip={puzzleOrientation === 'black'} />
                 <ChessBoard
                   fen={currentFen}
                   orientation={puzzleOrientation}

@@ -115,6 +115,7 @@ class ApiTests(unittest.TestCase):
             ("get", "/puzzles/stats", None),
             ("get", "/user/someone/openings", None),
             ("get", "/endgames/probe?fen=8/8/8/3k4/8/8/2Q5/4K3 w - - 0 1", None),
+            ("get", "/puzzles/eval?fen=8/8/8/3k4/8/8/2Q5/4K3 w - - 0 1", None),
             ("get", "/endgames/progress", None),
             ("get", "/user/someone/ratings", None),
             ("post", "/endgames/progress", {"lesson": "kq-vs-k", "mistakes": 0}),
@@ -272,6 +273,26 @@ class ApiTests(unittest.TestCase):
             res = self.client.get("/weekly", params={"tz": 0}, headers=headers)
         self.assertEqual(res.status_code, 200, res.text)
         self.assertEqual(res.json()["weak_openings"], [])
+
+    # ----- puzzle eval bar -----
+
+    def test_puzzle_eval_returns_the_engine_answer(self):
+        _, headers = self.signup()
+        with mock.patch("chess_coach.api.evaluate_position", return_value={"eval": -170, "best": "Kb2"}) as fake:
+            res = self.client.get("/puzzles/eval", params={"fen": START}, headers=headers)
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(res.json(), {"eval": -170, "best": "Kb2"})
+        fake.assert_called_once_with(START)
+
+    def test_puzzle_eval_refuses_junk_and_reports_a_busy_engine(self):
+        _, headers = self.signup()
+        bad = self.client.get("/puzzles/eval", params={"fen": "nonsense"}, headers=headers)
+        self.assertEqual(bad.status_code, 400)
+        from chess_coach.position_eval import PositionEvalError
+        with mock.patch("chess_coach.api.evaluate_position", side_effect=PositionEvalError(503, "busy")):
+            res = self.client.get("/puzzles/eval", params={"fen": START}, headers=headers)
+        self.assertEqual(res.status_code, 503)
+        self.assertEqual(res.json()["detail"], "busy")
 
     # ----- endgame trainer -----
 

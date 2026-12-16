@@ -4,6 +4,7 @@ export const MIN_GAMES = 30;      // a position seen in fewer games than this is
 export const MAIN_SHARE = 15;     // at least this % of players: a main move
 export const PLAYABLE_SHARE = 5;  // at least this %: playable. Below it, the move is sent back.
 export const MAX_PLY = 30;        // stop a session after this many half-moves
+export const LEAVE_BOOK_RETRIES = 3;  // how often a move that leaves the book is taken back on one position
 
 export const RATING_BANDS = [
   { id: 'beginner', label: 'Beginner (1000-1400)' },
@@ -148,6 +149,11 @@ export function feedbackFor(j, san, color) {
         text: `Hardly anyone plays ${san} here.${topText} Try again.`,
       };
   }
+}
+
+// A move that is fine on its own but leads to a position almost nobody has reached: take it back
+export function leaveBookText(san) {
+  return `Try again. After ${san} there are fewer than ${MIN_GAMES} games to learn from, so that move leaves the book. Pick another move.`;
 }
 
 export function accuracyPercent(stats) {

@@ -3,7 +3,7 @@ import {
   COURSES, MIN_GAMES, buildCourses, lineText, isOutOfBook, judgeMove, pickReply,
   scorePercent, formatGames, hintSquares, feedbackFor, accuracyPercent,
   dueInText, reviewCountText, reviewSummaryText, REVIEW_BATCH,
-  TRAIN_NAME_MAX, trainLink, parseTrainParams, recordText, slipText, reportSummaryText,
+  LEAVE_BOOK_RETRIES, leaveBookText, TRAIN_NAME_MAX, trainLink, parseTrainParams, recordText, slipText, reportSummaryText,
 } from './openingHelpers';
 
 const row = (san, games, w, d, b, uci) => ({
@@ -219,5 +219,19 @@ describe('your openings report', () => {
       .toBe('12 games analyzed. 1 opening to work on.');
     expect(reportSummaryText({ games: 1, openings: [{ ...ruy, weak: false }] }))
       .toBe('1 game analyzed. No opening is clearly costing you points yet.');
+  });
+});
+
+describe('leaving the book', () => {
+  test('the take-back message says try again and names the move', () => {
+    const t = leaveBookText('Bxf7+');
+    expect(t).toContain('Try again');
+    expect(t).toContain('Bxf7+');
+    expect(t).toContain(String(MIN_GAMES));
+  });
+
+  test('a move is taken back a few times, not forever', () => {
+    expect(LEAVE_BOOK_RETRIES).toBeGreaterThan(0);
+    expect(LEAVE_BOOK_RETRIES < 10).toBe(true);
   });
 });

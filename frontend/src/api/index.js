@@ -116,6 +116,8 @@ export const saveDailyGoal = (goal, tz) => API.post('/daily/goal', { goal, tz })
 
 export const getWeekly = (tz) => API.get('/weekly', { params: { tz } });
 
+export const getPuzzleEval = (fen) => API.get('/puzzles/eval', { params: { fen } });
+
 export const getEndgameProbe = (fen) => API.get('/endgames/probe', { params: { fen } });
 
 export const getEndgameProgress = () => API.get('/endgames/progress');
