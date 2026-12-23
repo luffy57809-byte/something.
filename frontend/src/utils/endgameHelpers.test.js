@@ -189,8 +189,8 @@ describe('the lessons', () => {
 
   test('progress per level', () => {
     const done = { 'kq-vs-k': { completions: 1 }, 'kr-vs-k': { completions: 2 } };
-    expect(levelProgressText('Basics', done)).toBe('2 of 3 done');
-    expect(levelProgressText('Rook endings', done)).toBe('0 of 2 done');
-    expect(levelProgressText('Basics', null)).toBe('0 of 3 done');
+    expect(levelProgressText('Basics', done)).toBe('2 of 4 done');
+    expect(levelProgressText('Rook endings', done)).toBe('0 of 3 done');
+    expect(levelProgressText('Basics', null)).toBe('0 of 4 done');
   });
 });

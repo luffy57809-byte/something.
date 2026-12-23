@@ -104,7 +104,7 @@ export function splitUci(uci) {
 //   until 'mate': play on to checkmate, 'promote': until the pawn is promoted,
 //         'hold': survive `holdMoves` of your own moves (or until the game is drawn)
 //   maxMoves: a winning lesson must be finished within this many of your own moves
-export const LEVELS = ['Basics', 'Pawn endings', 'Rook endings'];
+export const LEVELS = ['Basics', 'Pawn endings', 'Queen endings', 'Rook endings'];
 
 export const LESSONS = [
   {
@@ -126,10 +126,46 @@ export const LESSONS = [
     tip: 'Keep the bishops side by side on neighbouring diagonals to build a wall, and drive the king into a corner.',
   },
   {
+    id: 'kbn-vs-k', level: 'Basics', title: 'Bishop and knight vs king', color: 'white', goal: 'win',
+    until: 'mate', maxMoves: 45, fen: '8/8/3k4/8/8/8/8/2BNK3 w - - 0 1',
+    blurb: 'The hardest basic checkmate. Push the king to a corner the bishop controls.',
+    tip: 'The king can only be mated in a corner of the bishop\'s colour. If it runs to the wrong corner, herd it along the edge to the right one. Use the knight to take away the last escape square.',
+  },
+  {
     id: 'kpk-win', level: 'Pawn endings', title: 'King and pawn: take the key square', color: 'white', goal: 'win',
     until: 'promote', maxMoves: 30, fen: '4k3/8/4K3/4P3/8/8/8/8 w - - 0 1',
     blurb: 'Escort the pawn to the last rank.',
     tip: 'Keep your king in front of the pawn. When the kings face each other, the side that does not have to move holds the opposition.',
+  },
+  {
+    id: 'kpk-opposition', level: 'Pawn endings', title: 'King and pawn: defend with the opposition', color: 'black', goal: 'draw',
+    until: 'hold', holdMoves: 12, fen: '8/4k3/8/3K4/4P3/8/8/8 b - - 0 1',
+    blurb: 'Only one move holds the draw. Find it, then keep finding it.',
+    tip: 'Stay in front of the pawn and keep the opposition: meet the enemy king so that it is the one who has to give way. Do not let it step in front of you.',
+  },
+  {
+    id: 'wrong-bishop', level: 'Pawn endings', title: 'Wrong bishop and rook pawn: hold the corner', color: 'black', goal: 'draw',
+    until: 'hold', holdMoves: 12, fen: '7k/8/8/8/7P/8/6K1/5B2 b - - 0 1',
+    blurb: 'The bishop cannot cover the queening corner, so the game is a draw.',
+    tip: 'The pawn queens on a dark square but this bishop is light-squared. Stay in the corner. Once your king sits on h8, White can never make progress.',
+  },
+  {
+    id: 'kq-vs-kr', level: 'Queen endings', title: 'Queen vs rook', color: 'white', goal: 'win',
+    until: 'mate', maxMoves: 45, fen: '8/8/8/3k4/8/1r6/8/Q3K3 w - - 0 1',
+    blurb: 'Win the rook with a fork or a skewer, then finish with the queen.',
+    tip: 'Look for checks that line up the king and the rook, and for forks. Keep your king close so the rook cannot give you a perpetual.',
+  },
+  {
+    id: 'kq-vs-kp', level: 'Queen endings', title: 'Queen vs pawn on the seventh', color: 'white', goal: 'win',
+    until: 'mate', maxMoves: 25, fen: '8/8/8/8/8/2K5/3pk3/Q7 w - - 0 1',
+    blurb: 'Stop the pawn queening, and bring your king over to win it.',
+    tip: 'Use checks to drag the enemy king in front of its own pawn, then step your king closer. Most queen moves here only draw, so be patient.',
+  },
+  {
+    id: 'kp-vs-kq', level: 'Queen endings', title: 'Pawn vs queen: the stalemate trick', color: 'black', goal: 'draw',
+    until: 'hold', holdMoves: 12, fen: '8/8/8/4Q3/8/7K/p1k5/8 b - - 0 1',
+    blurb: 'A rook pawn on the seventh can sometimes draw against a queen.',
+    tip: 'Get your king to the corner next to the pawn. If the queen takes the new piece, the position can be stalemate. Only one king move works here.',
   },
   {
     id: 'lucena', level: 'Rook endings', title: 'Lucena position: build the bridge', color: 'white', goal: 'win',
@@ -142,6 +178,12 @@ export const LESSONS = [
     until: 'hold', holdMoves: 15, fen: '4k3/8/r7/3KP3/8/8/8/7R b - - 0 1',
     blurb: 'The key defensive set-up with a rook against a rook and pawn.',
     tip: 'Keep your rook on the sixth rank so the enemy king cannot advance. Once the pawn moves to the sixth, check from behind.',
+  },
+  {
+    id: 'kr-vs-kb', level: 'Rook endings', title: 'Rook vs bishop: hold the draw', color: 'black', goal: 'draw',
+    until: 'hold', holdMoves: 20, fen: '8/8/8/4k3/8/8/1b6/R3K3 b - - 0 1',
+    blurb: 'A rook usually cannot beat a lone bishop, but two moves lose.',
+    tip: 'Keep your king in the middle, away from the edge, and keep the bishop safe from forks and skewers. Do not let the rook trap it in a corner.',
   },
 ];
 
