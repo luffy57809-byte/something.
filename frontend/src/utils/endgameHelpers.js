@@ -132,6 +132,12 @@ export const LESSONS = [
     tip: 'The king can only be mated in a corner of the bishop\'s colour. If it runs to the wrong corner, herd it along the edge to the right one. Use the knight to take away the last escape square.',
   },
   {
+    id: 'kbn-corner', level: 'Basics', title: 'Bishop and knight: finish the mate', color: 'white', goal: 'win',
+    until: 'mate', maxMoves: 35, fen: '8/8/8/8/8/k7/2K5/NB6 w - - 0 1',
+    blurb: 'The king is on the wrong side. Only a few moves keep the win, so think before each one.',
+    tip: 'Your bishop is light-squared, so the mate happens in a light corner (a8 or h1). Take away the dark squares with the king and knight and push the enemy king along the edge to the right corner.',
+  },
+  {
     id: 'kpk-win', level: 'Pawn endings', title: 'King and pawn: take the key square', color: 'white', goal: 'win',
     until: 'promote', maxMoves: 30, fen: '4k3/8/4K3/4P3/8/8/8/8 w - - 0 1',
     blurb: 'Escort the pawn to the last rank.',
@@ -178,6 +184,12 @@ export const LESSONS = [
     until: 'hold', holdMoves: 15, fen: '4k3/8/r7/3KP3/8/8/8/7R b - - 0 1',
     blurb: 'The key defensive set-up with a rook against a rook and pawn.',
     tip: 'Keep your rook on the sixth rank so the enemy king cannot advance. Once the pawn moves to the sixth, check from behind.',
+  },
+  {
+    id: 'rook-two-moves', level: 'Rook endings', title: 'Rook and pawn vs rook: only two moves hold', color: 'black', goal: 'draw',
+    until: 'hold', holdMoves: 20, fen: '3k4/8/3KP3/8/8/8/r7/7R b - - 0 1',
+    blurb: 'A much harder test than the Philidor set-up. The pawn is on the sixth, and nearly every move loses.',
+    tip: 'Both saving moves are checks: one from the side along the sixth rank, one along the d-file. After that, keep checking so the king cannot hide and the pawn cannot move.',
   },
   {
     id: 'kr-vs-kb', level: 'Rook endings', title: 'Rook vs bishop: hold the draw', color: 'black', goal: 'draw',
